@@ -363,6 +363,16 @@
     return `${getApiBase()}${path}`;
   }
 
+  /** Absolute backend URL for /api/media/… (or any API path) from bolokapp.ir. */
+  function mediaUrl(pathOrUrl) {
+    const u = String(pathOrUrl || "").trim();
+    if (!u) return "";
+    if (u.startsWith("//")) return `https:${u}`;
+    if (/^https?:\/\//i.test(u)) return u;
+    if (u.startsWith("/")) return `${getApiBase()}${u}`;
+    return u;
+  }
+
   async function fetchPdfBlob(path) {
     await ensureReachable();
     const session = getSiteSession();
@@ -446,6 +456,7 @@
     setActiveAccount,
     rememberAuth,
     pdfUrl,
+    mediaUrl,
     fetchPdfBlob,
     fetchPdfBytes,
   };

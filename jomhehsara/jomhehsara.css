@@ -118,7 +118,7 @@ body.jh-body {
   position: fixed;
   inset: 0;
   top: 0;
-  z-index: 4;
+  z-index: 45;
   background: rgba(0, 0, 0, 0.28);
   border: 0;
 }
@@ -130,21 +130,32 @@ body.jh-body {
 .jh-nav-panel {
   display: none;
   flex-direction: column;
-  position: absolute;
+  position: fixed;
   left: 0;
   right: 0;
-  top: 100%;
-  z-index: 5;
+  top: var(--jh-nav-top, 4.75rem);
+  z-index: 50;
   background: var(--jh-bg);
   border-bottom: 2px solid #000;
   padding: 0.25rem 1.15rem 0.85rem;
   max-height: min(70dvh, 28rem);
   overflow-y: auto;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
 }
 
 .jh-nav-panel.is-open {
   display: flex;
   animation: jh-nav-drop 0.2s var(--jh-ease);
+}
+
+/* Keep header + menu in the viewport while drawer is open (sticky breaks with body lock). */
+body.jh-nav-open .jh-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 55;
 }
 
 @keyframes jh-nav-drop {
@@ -522,17 +533,34 @@ body.jh-nav-open {
   flex-direction: column;
   align-items: stretch;
   gap: 0.9rem;
-  max-width: 34rem;
+  max-width: 40rem;
   margin: 0 auto;
 }
 
 .jh-mkt-cta-actions {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.7rem;
+  align-items: stretch;
+  gap: 0.85rem;
 }
 
+.jh-mkt-cta-actions .jh-btn-offset {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.jh-mkt-cta-actions .jh-btn-offset-face {
+  gap: 0.45rem;
+  min-height: 3.75rem;
+  font-size: clamp(1.08rem, 2.6vw, 1.28rem);
+}
+
+.jh-mkt-cta-actions .jh-btn-offset-face svg {
+  flex: 0 0 auto;
+}
+
+/* Legacy pill (kept if used elsewhere) */
 .jh-mkt-shop-jump {
   display: inline-flex;
   align-items: center;
@@ -567,21 +595,21 @@ body.jh-nav-open {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    align-items: flex-start;
-    gap: 0.75rem 0.85rem;
+    align-items: stretch;
+    gap: 0.85rem 1rem;
   }
 
   .jh-mkt-cta-actions .jh-btn-offset {
     margin-inline: 0;
     width: auto;
     max-width: none;
-    flex: 0 1 auto;
+    flex: 1 1 12.5rem;
   }
 
   .jh-mkt-cta-actions .jh-btn-offset-face {
-    width: auto;
-    min-width: 10.5rem;
-    padding-inline: 1.35rem;
+    width: 100%;
+    min-width: 12.5rem;
+    padding-inline: 1.5rem;
   }
 }
 
@@ -883,12 +911,239 @@ body.jh-nav-open {
   box-shadow: 4px 4px 0 #111;
 }
 
+/* کارت «درس‌هات رو خوب بنویس…» — تصویر بلندتر + متن درشت‌تر */
+.jh-mkt-card--earn {
+  gap: 1rem;
+  padding: 1.35rem 1.25rem 1.3rem;
+}
+
+.jh-mkt-card--earn .jh-mkt-card-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  max-width: none;
+}
+
+.jh-mkt-card--earn .jh-mkt-card-copy h2 {
+  font-size: clamp(1.35rem, 4.6vw, 1.85rem);
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+}
+
+.jh-mkt-card--earn .jh-mkt-card-copy p {
+  font-size: clamp(0.98rem, 2.8vw, 1.08rem);
+  line-height: 1.75;
+  font-weight: 650;
+  color: #27272a;
+}
+
+.jh-mkt-card--earn .jh-mkt-card-art {
+  max-width: min(100%, 26rem);
+  margin-top: 0.25rem;
+  width: 100%;
+}
+
+.jh-mkt-card--earn .jh-mkt-card-art img {
+  aspect-ratio: 4 / 3.35;
+  min-height: 14rem;
+  object-fit: contain;
+  object-position: center;
+  box-shadow: 5px 5px 0 #111;
+}
+
 .jh-mkt-card--checks ul {
   list-style: none;
   margin: 0.25rem 0 0;
   padding: 0;
   display: grid;
   gap: 0.75rem;
+}
+
+.jh-mkt-card--buyer {
+  gap: 0.85rem;
+}
+
+.jh-mkt-row--packs {
+  margin-top: 0.15rem;
+}
+
+.jh-landing-packs {
+  display: grid;
+  gap: 0.9rem;
+  width: 100%;
+  flex: 1 1 100%;
+}
+
+@media (min-width: 720px) {
+  .jh-landing-packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.jh-pack-landing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding: 1.15rem 1.15rem 1.05rem;
+  border: 2px solid #000;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.jh-pack-landing--featured {
+  background: linear-gradient(165deg, #fff 45%, #ffe8fb 100%);
+}
+
+.jh-pack-landing-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.jh-pack-landing-off {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.65rem;
+  border: 2px solid #000;
+  border-radius: 999px;
+  background: #ffde59;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.jh-pack-landing h3 {
+  margin: 0.15rem 0 0;
+  font-size: 1.28rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.jh-pack-landing-cap {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.55;
+  color: #52525b;
+}
+
+.jh-pack-landing-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.7rem;
+  margin-top: 0.2rem;
+}
+
+.jh-pack-landing-was {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #a1a1aa;
+  text-decoration: line-through;
+}
+
+.jh-pack-landing-price strong {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #111;
+}
+
+.jh-pack-landing-unit {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #71717a;
+}
+
+.jh-pack-landing-buy {
+  margin-top: 0.45rem;
+  width: 100%;
+  justify-content: center;
+}
+
+.jh-unit-calc {
+  margin-top: auto;
+  padding: 0.85rem 0.85rem 0.75rem;
+  border: 2px dashed #000;
+  border-radius: 14px;
+  background: #fafaf8;
+}
+
+.jh-unit-calc-title {
+  margin: 0 0 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 850;
+  color: #18181b;
+}
+
+.jh-unit-calc-rows {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.jh-unit-calc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.jh-unit-calc-label {
+  font-size: 0.86rem;
+  font-weight: 750;
+  color: #3f3f46;
+}
+
+.jh-unit-calc-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.jh-unit-calc-btn {
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid #000;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.jh-unit-calc-btn:hover:not(:disabled) {
+  background: #ff90e8;
+}
+
+.jh-unit-calc-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.jh-unit-calc-count {
+  min-width: 1.5rem;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.jh-unit-calc-remain {
+  margin: 0.7rem 0 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.jh-unit-calc-sentence {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #27272a;
 }
 
 .jh-mkt-card--checks li {
@@ -921,8 +1176,15 @@ body.jh-nav-open {
     min-width: 0;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(11rem, 0.95fr);
-    gap: 1rem 1.15rem;
+    grid-template-columns: minmax(0, 1.2fr) minmax(10rem, 0.88fr);
+    gap: 1rem 1.2rem;
+    align-items: center;
+  }
+  .jh-mkt-card--wide.jh-mkt-card--earn {
+    grid-template-columns: minmax(0, 1.15fr) minmax(13rem, 1fr);
+    gap: 1.15rem 1.4rem;
+    padding: 1.55rem 1.5rem 1.45rem;
+    min-height: 20rem;
     align-items: center;
   }
   .jh-mkt-card--wide > .jh-mkt-card-copy,
@@ -935,13 +1197,43 @@ body.jh-nav-open {
     grid-row: 1 / -1;
     position: relative;
     width: 100%;
-    max-width: 22.5rem;
+    max-width: 20rem;
     margin: 0 auto;
     inset: auto;
     align-self: center;
   }
+  .jh-mkt-card--wide.jh-mkt-card--earn > .jh-mkt-card-art {
+    max-width: 24rem;
+    width: 100%;
+    margin: 0;
+    justify-self: stretch;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+  }
+  .jh-mkt-card--wide.jh-mkt-card--earn > .jh-mkt-card-art img {
+    width: 100%;
+    height: 100%;
+    min-height: 17.5rem;
+    max-height: 22rem;
+    aspect-ratio: auto;
+    object-fit: contain;
+    box-shadow: 6px 6px 0 #111;
+  }
   .jh-mkt-card--wide > .jh-mkt-card-art img {
     box-shadow: 5px 5px 0 #111;
+  }
+  .jh-mkt-card--earn .jh-mkt-card-copy {
+    gap: 0.9rem;
+    padding-block: 0.35rem;
+  }
+  .jh-mkt-card--earn .jh-mkt-card-copy h2 {
+    font-size: clamp(1.55rem, 2.1vw, 1.95rem);
+    line-height: 1.32;
+  }
+  .jh-mkt-card--earn .jh-mkt-card-copy p {
+    font-size: clamp(1.02rem, 1.15vw, 1.12rem);
+    line-height: 1.78;
   }
   .jh-mkt-card--road,
   .jh-mkt-card--checks {
@@ -980,16 +1272,28 @@ body.jh-nav-open {
   transform: rotate(45deg);
 }
 
+.jh-mkt-card-kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+  color: #71717a;
+}
+
+.jh-mkt-card--road .jh-mkt-card-kicker {
+  color: #0f766e;
+}
+
 .jh-mkt-mini-chart {
   margin-top: auto;
-  padding-top: 0.75rem;
+  padding-top: 0.85rem;
 }
 
 .jh-mkt-mini-chart-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1.1rem;
-  margin-bottom: 0.55rem;
+  gap: 0.55rem 0.95rem;
+  margin-bottom: 0.65rem;
   font-size: 0.78rem;
   font-weight: 700;
   color: #6b7280;
@@ -1014,11 +1318,16 @@ body.jh-nav-open {
 .jh-mkt-mini-chart-meta .dot-teal { background: #23a094; }
 .jh-mkt-mini-chart-meta .dot-pink { background: var(--jh-accent); }
 
-.jh-mkt-mini-chart svg {
+.jh-mkt-mini-chart svg,
+.jh-mkt-ref-chart {
   width: 100%;
-  max-width: 18rem;
+  max-width: 22rem;
   height: auto;
   display: block;
+}
+
+.jh-mkt-ref-chart text {
+  font-family: inherit;
 }
 
 /* Start-small story cards */
@@ -7323,6 +7632,112 @@ select[data-jh-combo] {
 
 /* ── Learn hub (گاماگونه) ───────────────────────────────────────── */
 
+.jh-learn-hubs {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.35rem 0 1.5rem;
+}
+
+@media (min-width: 720px) {
+  .jh-learn-hubs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.jh-learn-hub-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-height: 11.5rem;
+  padding: 1.15rem 1.2rem 1.05rem;
+  border: 2px solid #000;
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 4px 4px 0 #000;
+  transition: transform 0.15s var(--jh-ease), box-shadow 0.15s var(--jh-ease);
+}
+
+.jh-learn-hub-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.jh-learn-hub-card--teach {
+  background: linear-gradient(165deg, #fff 40%, #ffe8fb 100%);
+}
+
+.jh-learn-hub-card--help {
+  background: linear-gradient(165deg, #fff 40%, #e7f7f5 100%);
+}
+
+.jh-learn-hub-card--rules {
+  background: linear-gradient(165deg, #fff 40%, #fff4d6 100%);
+}
+
+.jh-learn-hub-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  margin-bottom: 0.2rem;
+  border: 2px solid #000;
+  border-radius: 10px;
+  background: #ff90e8;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.jh-learn-hub-card--help .jh-learn-hub-ico {
+  background: #23a094;
+  color: #fff;
+}
+
+.jh-learn-hub-card--rules .jh-learn-hub-ico {
+  background: #ffde59;
+}
+
+.jh-learn-hub-kicker {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #71717a;
+}
+
+.jh-learn-hub-card strong {
+  font-size: 1.22rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.jh-learn-hub-card p {
+  margin: 0;
+  flex: 1;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.55;
+  color: #3f3f46;
+}
+
+.jh-learn-hub-go {
+  margin-top: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 850;
+  color: #111;
+}
+
+.jh-learn-hub-head {
+  position: relative;
+  padding-top: 0.25rem;
+}
+
+.jh-learn-back {
+  margin-bottom: 0.75rem;
+}
+
 .jh-learn-toc {
   margin: 0 0 1.35rem;
   padding: 1rem 1.1rem;
@@ -7526,6 +7941,60 @@ select[data-jh-combo] {
 
 .jh-rule-callout--note {
   background: #eff6ff;
+}
+
+.jh-learn-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.jh-copyables {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+
+.jh-copyable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.7rem 0.8rem;
+  border: 2px solid #000;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.jh-copyable-meta {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.jh-copyable-meta strong {
+  font-weight: 900;
+}
+
+.jh-copyable-preview {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0.2rem 0.45rem;
+  border-radius: 8px;
+  background: #f3e8ff;
+  color: #4c1d95;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.jh-copyable-btn {
+  flex: 0 0 auto;
 }
 
 /* ── Item product card (گاماگونه) ───────────────────────────────── */

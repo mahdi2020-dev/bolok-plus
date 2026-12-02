@@ -899,7 +899,7 @@
       try {
         if (navigator.share) {
           await navigator.share({
-            title: "دعوت به جزوه‌سرا بلوک",
+            title: "دعوت به جزوه‌سرای بلوک پلاس",
             text,
             url: link,
           });
@@ -928,8 +928,8 @@
     bar.innerHTML = `
       <div class="jh-topbar-inner">
         <a class="jh-brand" href="${root}index.html">
-          <img src="${root}assets/bolok-logo.svg?v=59" alt="بلوک" />
-          <span>جزوه‌سرا<em>بلوک</em></span>
+          <img src="${root}assets/bolok-logo.svg?v=59" alt="بلوک پلاس" />
+          <span>جزوه‌سرا<em>بلوک پلاس</em></span>
         </a>
         <div class="jh-topbar-actions">
           <a class="jh-wallet-chip" href="account.html?tab=wallet" data-jh-wallet hidden aria-label="کیف پول">
@@ -1081,12 +1081,38 @@
     const panel = bar.querySelector("[data-jh-nav-panel]");
     const backdrop = bar.querySelector("[data-jh-nav-backdrop]");
     if (!toggle || !panel) return;
+    const syncPanelTop = () => {
+      const h = Math.ceil(bar.getBoundingClientRect().height || 64);
+      document.documentElement.style.setProperty("--jh-nav-top", `${h}px`);
+    };
+    const lockScroll = (open) => {
+      if (open) {
+        const y = window.scrollY || window.pageYOffset || 0;
+        document.body.dataset.jhScrollY = String(y);
+        document.body.style.position = "fixed";
+        document.body.style.top = `-${y}px`;
+        document.body.style.left = "0";
+        document.body.style.right = "0";
+        document.body.style.width = "100%";
+      } else {
+        const y = Number(document.body.dataset.jhScrollY || 0);
+        document.body.style.position = "";
+        document.body.style.top = "";
+        document.body.style.left = "";
+        document.body.style.right = "";
+        document.body.style.width = "";
+        delete document.body.dataset.jhScrollY;
+        window.scrollTo(0, y);
+      }
+    };
     const setOpen = (open) => {
+      if (open) syncPanelTop();
       panel.classList.toggle("is-open", open);
       panel.setAttribute("aria-hidden", open ? "false" : "true");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
       bar.classList.toggle("is-nav-open", open);
       document.body.classList.toggle("jh-nav-open", open);
+      lockScroll(open);
       if (backdrop) {
         backdrop.hidden = !open;
         backdrop.classList.toggle("is-on", open);
@@ -1107,6 +1133,7 @@
       "resize",
       () => {
         if (window.matchMedia("(min-width: 721px)").matches) setOpen(false);
+        else if (panel.classList.contains("is-open")) syncPanelTop();
       },
       { passive: true }
     );
@@ -1477,32 +1504,53 @@
     return n.slice(0, 1) || "ج";
   }
 
+  function absMedia(url) {
+    const fn = S().mediaUrl;
+    if (typeof fn === "function") return fn(url);
+    const u = String(url || "").trim();
+    if (!u) return "";
+    if (u.startsWith("//")) return `https:${u}`;
+    if (/^https?:\/\//i.test(u)) return u;
+    if (u.startsWith("/")) return `${S().API_BASE || ""}${u}`;
+    return u;
+  }
+
   function pamphletCoverInner(p) {
     const major = p.major || p.field_of_study || "پیراپزشکی";
     const kind = p.content_kind === "handwritten" ? "دست‌نویس" : "تایپی";
     const course = String(p.course_name || "جزوه").trim().slice(0, 28);
     const id = String(p.id || "");
-    const coverUrl = (p.cover_url || "").trim();
+    const coverUrl = absMedia(p.cover_url || "");
+    const fallbackBlock = `<div class="jh-tall-fallback">
+        <span class="jh-cover-major">${S().esc(major)}</span>
+        <strong>${S().esc(course)}</strong>
+        <span class="jh-cover-kind">${kind}</span>
+      </div>`;
     if (coverUrl) {
-      return `<div class="jh-tall-cover is-page" data-cover-ready="1" aria-hidden="true">
-        <img class="jh-tall-thumb jh-tall-img" src="${S().esc(
+      // Keep data-preview-id so a failed poster can fall back to PDF page 1.
+      return `<div class="jh-tall-cover is-page" data-cover-ready="1" data-preview-id="${S().esc(
+        id
+      )}" aria-hidden="true">
+        <img class="jh-tall-thumb jh-tall-img" data-jh-cover-img src="${S().esc(
           coverUrl
         )}" alt="" loading="lazy" />
+        <canvas class="jh-tall-thumb" hidden></canvas>
+        ${fallbackBlock.replace(
+          'class="jh-tall-fallback"',
+          'class="jh-tall-fallback" hidden'
+        )}
       </div>`;
     }
-    const sample = p.sample_url
+    const sampleUrl = absMedia(p.sample_url || "");
+    const sample = sampleUrl
       ? `<img class="jh-tall-img jh-tall-sample" src="${S().esc(
-          p.sample_url
+          sampleUrl
         )}" alt="" loading="lazy" hidden />`
       : "";
     return `<div class="jh-tall-cover" data-preview-id="${S().esc(id)}" aria-hidden="true">
       <canvas class="jh-tall-thumb" hidden></canvas>
       ${sample}
-      <div class="jh-tall-fallback">
-        <span class="jh-cover-major">${S().esc(major)}</span>
-        <strong>${S().esc(course)}</strong>
-        <span class="jh-cover-kind">${kind}</span>
-      </div>
+      ${fallbackBlock}
     </div>`;
   }
 
@@ -1568,6 +1616,21 @@
   }
 
   function hydrateCardCovers(root = document) {
+    root.querySelectorAll("img[data-jh-cover-img]").forEach((img) => {
+      if (img.dataset.jhCoverBound === "1") return;
+      img.dataset.jhCoverBound = "1";
+      img.addEventListener("error", () => {
+        const cover = img.closest(".jh-tall-cover");
+        if (!cover) return;
+        img.remove();
+        cover.dataset.coverReady = "0";
+        cover.removeAttribute("data-cover-ready");
+        cover.classList.remove("is-page");
+        const fb = cover.querySelector(".jh-tall-fallback");
+        if (fb) fb.hidden = false;
+        paintCoverPageOne(cover);
+      });
+    });
     const covers = root.querySelectorAll(
       ".jh-tall-cover[data-preview-id]:not([data-cover-ready='1'])"
     );
@@ -1943,15 +2006,32 @@
   }
 
   function normSearchQuery(raw) {
-    let s = toAsciiDigits(String(raw || "")).trim();
+    let s = toAsciiDigits(String(raw || "")).trim().toLowerCase();
     s = s
       .replace(/ي/g, "ی")
+      .replace(/ى/g, "ی")
       .replace(/ك/g, "ک")
       .replace(/ة/g, "ه")
-      .replace(/\u200c/g, " ")
+      .replace(/ۀ/g, "ه")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ی")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ء/g, "")
+      .replace(/[\u200c\u200d\u0640]/g, "") // ZWNJ / ZWJ / tatweel
       .replace(/\s+/g, " ")
       .trim();
     return s;
+  }
+
+  function textMatchesQuery(haystack, query) {
+    const q = normSearchQuery(query);
+    if (!q) return true;
+    const hay = normSearchQuery(haystack || "");
+    const tokens = q.split(/\s+/).filter(Boolean);
+    if (!tokens.length) return true;
+    if (tokens.every((t) => hay.includes(t))) return true;
+    const compact = tokens.join("");
+    return compact.length >= 2 && hay.replace(/\s+/g, "").includes(compact);
   }
 
   function initWayLottie() {
@@ -2087,6 +2167,7 @@
     const metaEl = $("#jh-results-meta");
     const qInput = $("#filter-q");
     const heroDash = $("#jh-hero-dash");
+    mountLandingPacks(err);
     if (heroDash) {
       ensureSession()
         .then((me) => {
@@ -2604,7 +2685,7 @@
             <strong>هنوز جزوه‌ای در فروشگاه منتشر نشده</strong>
             <p>به‌زودی جزوات پایلوت اینجا می‌آید. اگر فایل آماده داری می‌توانی منتشر کنی.</p>
             <div class="jh-actions">
-              <a class="jh-btn secondary" href="learn.html#publish-steps">آموزش و راهنما و قوانین</a>
+              <a class="jh-btn secondary" href="learn.html?hub=teach#publish-steps">آموزش و راهنما و قوانین</a>
               <a class="jh-btn warm" href="submit.html">انتشار جزوه</a>
             </div>
           </div>`;
@@ -3542,64 +3623,101 @@
       const types = meta.data?.taxonomy?.content_type_table || [];
       let learn = {};
       try {
-        const local = await fetch("guide/learn-curriculum.json?v=4");
+        const local = await fetch("guide/learn-curriculum.json?v=7");
         if (local.ok) learn = await local.json();
       } catch (_) {}
       if (!learn?.sections?.length) {
         learn = meta.data?.taxonomy?.learn_curriculum || {};
       }
-      const toc = (learn.toc || [])
-        .map(
-          (t) =>
-            `<li><a href="#${S().esc(t.id)}">${S().esc(t.label)}</a></li>`
-        )
-        .join("");
-      // This guide is text-first; skip legacy Word/Nitro screenshot embeds.
+
+      const defaultHubs = [
+        {
+          id: "teach",
+          label: "آموزش",
+          kicker: "از ثبت تا PDF",
+          intro: "انتشار، نگارش، Word و نام فایل",
+          icon: "✎",
+        },
+        {
+          id: "help",
+          label: "راهنما",
+          kicker: "کیف پول و مسیر پول",
+          intro: "موجودی، انتقال و برداشت",
+          icon: "◎",
+        },
+        {
+          id: "rules",
+          label: "قوانین و مقررات",
+          kicker: "شفاف و لازم‌الاجرا",
+          intro: "درآمد، امنیت و گزارش تخلف",
+          icon: "⚖",
+        },
+      ];
+      const hubs = (learn.hubs || []).length ? learn.hubs : defaultHubs;
+      const hubById = Object.fromEntries(hubs.map((h) => [h.id, h]));
+      const sectionHub = (sec) =>
+        sec.hub ||
+        (learn.toc || []).find((t) => t.id === sec.id)?.hub ||
+        "teach";
+
+      const resolveHub = () => {
+        const q = new URLSearchParams(location.search).get("hub") || "";
+        if (hubById[q]) return q;
+        const hash = (location.hash || "").replace(/^#/, "");
+        if (!hash) return "";
+        const sec = (learn.sections || []).find((s) => s.id === hash);
+        if (sec) return sectionHub(sec);
+        const tocHit = (learn.toc || []).find((t) => t.id === hash);
+        if (tocHit?.hub) return tocHit.hub;
+        return "";
+      };
+
       const fig = () => "";
-      const sections = (learn.sections || [])
-        .map((sec) => {
-          const blocks = (sec.blocks || [])
-            .map((b) => {
-              const steps = (b.steps || [])
-                .map((s, i) => `<li>${toFaDigits(i + 1)}. ${S().esc(s)}</li>`)
-                .join("");
-              const bullets = (b.bullets || [])
-                .map((x) => `<li>${S().esc(x)}</li>`)
-                .join("");
-              const examples = (b.examples || [])
-                .map((ex) => {
-                  const bad = ex.bad
-                    ? `<p class="jh-ex-bad"><span aria-hidden="true">❌</span> <span>${S().esc(
-                        ex.bad
-                      )}</span></p>`
-                    : "";
-                  const good = ex.good
-                    ? `<p class="jh-ex-good"><span aria-hidden="true">✅</span> <span>${S().esc(
-                        ex.good
-                      )}</span></p>`
-                    : "";
-                  const note = ex.note
-                    ? `<p class="jh-rule-note">${S().esc(ex.note)}</p>`
-                    : "";
-                  return `<div class="jh-rule-ex">${bad}${good}${note}</div>`;
-                })
-                .join("");
-              const pairs = (b.pairs || [])
-                .map(
-                  (p) => `<li class="jh-rule-pair">
+      const renderBlocks = (sec) =>
+        (sec.blocks || [])
+          .map((b) => {
+            const steps = (b.steps || [])
+              .map((s, i) => `<li>${toFaDigits(i + 1)}. ${S().esc(s)}</li>`)
+              .join("");
+            const bullets = (b.bullets || [])
+              .map((x) => `<li>${S().esc(x)}</li>`)
+              .join("");
+            const examples = (b.examples || [])
+              .map((ex) => {
+                const bad = ex.bad
+                  ? `<p class="jh-ex-bad"><span aria-hidden="true">❌</span> <span>${S().esc(
+                      ex.bad
+                    )}</span></p>`
+                  : "";
+                const good = ex.good
+                  ? `<p class="jh-ex-good"><span aria-hidden="true">✅</span> <span>${S().esc(
+                      ex.good
+                    )}</span></p>`
+                  : "";
+                const note = ex.note
+                  ? `<p class="jh-rule-note">${S().esc(ex.note)}</p>`
+                  : "";
+                return `<div class="jh-rule-ex">${bad}${good}${note}</div>`;
+              })
+              .join("");
+            const pairs = (b.pairs || [])
+              .map(
+                (p) => `<li class="jh-rule-pair">
                     <span class="jh-pair-from">${S().esc(p.from || "")}</span>
                     <span class="jh-pair-arrow" aria-hidden="true">→</span>
-                    <span class="jh-pair-to">${S().esc(p.to || "")}</span>
+                    <span class="jh-pair-to"><code>${S().esc(
+                      p.to || ""
+                    )}</code></span>
                   </li>`
-                )
-                .join("");
-              const lead = b.lead
-                ? `<p class="jh-rule-lead">${S().esc(b.lead)}</p>`
-                : "";
-              const callout = b.callout
-                ? `<aside class="jh-rule-callout jh-rule-callout--${S().esc(
-                    b.callout.tone || "note"
-                  )}">
+              )
+              .join("");
+            const lead = b.lead
+              ? `<p class="jh-rule-lead">${S().esc(b.lead)}</p>`
+              : "";
+            const callout = b.callout
+              ? `<aside class="jh-rule-callout jh-rule-callout--${S().esc(
+                  b.callout.tone || "note"
+                )}">
                     ${
                       b.callout.title
                         ? `<strong>${S().esc(b.callout.title)}</strong>`
@@ -3607,18 +3725,41 @@
                     }
                     <p>${S().esc(b.callout.body || "")}</p>
                   </aside>`
-                : "";
-              const table = b.use_content_type_table
-                ? `<table class="jh-type-table"><thead><tr><th>نوع</th><th>توضیح</th></tr></thead><tbody>${types
-                    .map(
-                      (r) =>
-                        `<tr><td><strong>${S().esc(
-                          r.title || ""
-                        )}</strong></td><td>${S().esc(r.desc || "")}</td></tr>`
-                    )
-                    .join("")}</tbody></table>`
-                : "";
-              return `<article class="jh-learn-block jh-rule-card">
+              : "";
+            const table = b.use_content_type_table
+              ? `<table class="jh-type-table"><thead><tr><th>نوع</th><th>توضیح</th></tr></thead><tbody>${types
+                  .map(
+                    (r) =>
+                      `<tr><td><strong>${S().esc(
+                        r.title || ""
+                      )}</strong></td><td>${S().esc(r.desc || "")}</td></tr>`
+                  )
+                  .join("")}</tbody></table>`
+              : "";
+            const downloads = (b.downloads || [])
+              .map(
+                (d) =>
+                  `<a class="jh-btn secondary jh-learn-dl" href="${S().esc(
+                    d.href || "#"
+                  )}" download>${S().esc(d.label || "دانلود")}</a>`
+              )
+              .join("");
+            const copyables = (b.copyables || [])
+              .map((c) => {
+                const text = c.text || "";
+                const label = c.label || "کپی";
+                return `<div class="jh-copyable">
+                    <div class="jh-copyable-meta">
+                      <strong>${S().esc(label)}</strong>
+                      <code class="jh-copyable-preview">${S().esc(text)}</code>
+                    </div>
+                    <button type="button" class="jh-btn secondary jh-copyable-btn" data-copy="${S().esc(
+                      text
+                    )}">کپی برای Word</button>
+                  </div>`;
+              })
+              .join("");
+            return `<article class="jh-learn-block jh-rule-card">
                 ${b.heading ? `<h3>${S().esc(b.heading)}</h3>` : ""}
                 ${lead}
                 ${b.body ? `<p class="jh-note">${S().esc(b.body)}</p>` : ""}
@@ -3626,68 +3767,173 @@
                 ${bullets ? `<ul class="jh-guide-list">${bullets}</ul>` : ""}
                 ${steps ? `<ol class="jh-guide-list">${steps}</ol>` : ""}
                 ${examples ? `<div class="jh-rule-examples">${examples}</div>` : ""}
+                ${pairs ? `<ul class="jh-rule-pairs">${pairs}</ul>` : ""}
+                ${table}
                 ${
-                  pairs
-                    ? `<ul class="jh-rule-pairs">${pairs}</ul>`
+                  downloads
+                    ? `<div class="jh-learn-downloads">${downloads}</div>`
                     : ""
                 }
-                ${table}
+                ${
+                  copyables
+                    ? `<div class="jh-copyables">${copyables}</div>`
+                    : ""
+                }
                 ${fig(b)}
               </article>`;
-            })
-            .join("");
-          return `<section class="jh-guide-section" id="${S().esc(sec.id)}">
-            <h2>${S().esc(sec.title || "")}</h2>
-            ${blocks}
-          </section>`;
-        })
-        .join("");
-      const cta = learn.cta || {};
-      const secLinks = (cta.secondary || [])
-        .map((x) => {
-          const dl = x.download ? " download" : "";
-          return `<a class="jh-btn secondary" href="${S().esc(
-            x.href || "#"
-          )}"${dl}>${S().esc(x.label || "")}</a>`;
-        })
-        .join("");
-      box.innerHTML = `
-        <header class="jh-shop-head">
-          <p class="jh-meta">${S().esc(learn.updated_fa || "")}</p>
-          <h1>${S().esc(learn.title || "آموزش و راهنما و قوانین")}</h1>
-          <p class="jh-note">${S().esc(learn.intro || "")}</p>
-        </header>
-        <aside class="jh-learn-toc">
-          <strong>فهرست راهنما</strong>
-          <ol>${toc}</ol>
-        </aside>
-        ${sections}
-        <div class="jh-actions" style="margin-top:1.5rem">
-          ${
-            cta.primary
-              ? `<a class="jh-btn" href="${S().esc(
-                  cta.primary.href || "submit.html"
-                )}">${S().esc(cta.primary.label || "ثبت جزوه")}</a>`
-              : ""
-          }
-          ${secLinks}
-        </div>`;
-      const hash = (location.hash || "").replace(/^#/, "");
-      if (hash) {
-        requestAnimationFrame(() => {
-          document.getElementById(hash)?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
+          })
+          .join("");
+
+      const bindCopy = () => {
+        box.querySelectorAll(".jh-copyable-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const text = btn.getAttribute("data-copy") || "";
+            try {
+              await navigator.clipboard.writeText(text);
+              const prev = btn.textContent;
+              btn.textContent = "کپی شد";
+              setTimeout(() => {
+                btn.textContent = prev || "کپی برای Word";
+              }, 1400);
+              msg(err, "برای Word کپی شد", true);
+            } catch (_) {
+              msg(err, "کپی نشد؛ دستی انتخاب کن");
+            }
           });
         });
-      }
+      };
+
+      const paint = (hubId) => {
+        const cta = learn.cta || {};
+        if (!hubId) {
+          const cards = hubs
+            .map(
+              (h) => `<a class="jh-learn-hub-card jh-learn-hub-card--${S().esc(
+                h.id
+              )}" href="learn.html?hub=${S().esc(h.id)}" data-hub="${S().esc(
+                h.id
+              )}">
+                <span class="jh-learn-hub-ico" aria-hidden="true">${S().esc(
+                  h.icon || "•"
+                )}</span>
+                <span class="jh-learn-hub-kicker">${S().esc(
+                  h.kicker || ""
+                )}</span>
+                <strong>${S().esc(h.label || "")}</strong>
+                <p>${S().esc(h.intro || "")}</p>
+                <span class="jh-learn-hub-go">ورود <span aria-hidden="true">←</span></span>
+              </a>`
+            )
+            .join("");
+          box.innerHTML = `
+            <header class="jh-shop-head">
+              <p class="jh-meta">${S().esc(learn.updated_fa || "")}</p>
+              <h1>${S().esc(learn.title || "آموزش · راهنما · قوانین")}</h1>
+              <p class="jh-note">${S().esc(
+                learn.intro ||
+                  "یکی از سه مسیر را انتخاب کن تا محتوا جدا و مرتب برایت باز شود."
+              )}</p>
+            </header>
+            <div class="jh-learn-hubs" role="navigation" aria-label="سه بخش راهنما">
+              ${cards}
+            </div>`;
+          box.querySelectorAll("[data-hub]").forEach((a) => {
+            a.addEventListener("click", (ev) => {
+              ev.preventDefault();
+              const id = a.getAttribute("data-hub") || "";
+              const url = new URL(location.href);
+              url.searchParams.set("hub", id);
+              url.hash = "";
+              history.pushState({ hub: id }, "", url);
+              paint(id);
+            });
+          });
+          return;
+        }
+
+        const hub = hubById[hubId] || { id: hubId, label: hubId };
+        const secs = (learn.sections || []).filter(
+          (s) => sectionHub(s) === hubId
+        );
+        const tocItems = (learn.toc || []).filter((t) => {
+          if (t.hub) return t.hub === hubId;
+          const sec = (learn.sections || []).find((s) => s.id === t.id);
+          return sec ? sectionHub(sec) === hubId : false;
+        });
+        const toc = tocItems
+          .map(
+            (t) =>
+              `<li><a href="learn.html?hub=${S().esc(hubId)}#${S().esc(
+                t.id
+              )}">${S().esc(t.label)}</a></li>`
+          )
+          .join("");
+        const sections = secs
+          .map(
+            (sec) => `<section class="jh-guide-section" id="${S().esc(sec.id)}">
+            <h2>${S().esc(sec.title || "")}</h2>
+            ${renderBlocks(sec)}
+          </section>`
+          )
+          .join("");
+        const secLinks = (cta.secondary || [])
+          .map((x) => {
+            const dl = x.download ? " download" : "";
+            return `<a class="jh-btn secondary" href="${S().esc(
+              x.href || "#"
+            )}"${dl}>${S().esc(x.label || "")}</a>`;
+          })
+          .join("");
+        box.innerHTML = `
+          <header class="jh-shop-head jh-learn-hub-head">
+            <button type="button" class="jh-btn secondary jh-learn-back" id="jh-learn-back">همهٔ بخش‌ها</button>
+            <p class="jh-meta">${S().esc(hub.kicker || learn.updated_fa || "")}</p>
+            <h1>${S().esc(hub.label || "")}</h1>
+            <p class="jh-note">${S().esc(hub.intro || "")}</p>
+          </header>
+          <aside class="jh-learn-toc">
+            <strong>فهرست ${S().esc(hub.label || "")}</strong>
+            <ol>${toc || "<li>موردی نیست</li>"}</ol>
+          </aside>
+          ${sections || `<p class="jh-note">هنوز محتوایی برای این بخش نیست.</p>`}
+          <div class="jh-actions" style="margin-top:1.5rem">
+            ${
+              cta.primary
+                ? `<a class="jh-btn" href="${S().esc(
+                    cta.primary.href || "submit.html"
+                  )}">${S().esc(cta.primary.label || "ثبت جزوه")}</a>`
+                : ""
+            }
+            ${secLinks}
+          </div>`;
+        $("#jh-learn-back")?.addEventListener("click", () => {
+          const url = new URL(location.href);
+          url.searchParams.delete("hub");
+          url.hash = "";
+          history.pushState({}, "", url.pathname + url.search);
+          paint("");
+        });
+        bindCopy();
+        const hash = (location.hash || "").replace(/^#/, "");
+        if (hash) {
+          requestAnimationFrame(() => {
+            document.getElementById(hash)?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          });
+        }
+      };
+
+      paint(resolveHub());
+      window.addEventListener("popstate", () => paint(resolveHub()));
     } catch (e) {
       msg(err, e.message || "خطا");
     }
   }
 
   async function initGuide() {
-    location.replace("learn.html" + (location.hash || ""));
+    location.replace("learn.html" + location.search + (location.hash || ""));
   }
 
   const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
@@ -5579,6 +5825,155 @@
     }
   }
 
+  function packCapacityHint(units) {
+    const u = Number(units) || 0;
+    if (u >= 12) {
+      return "۱۲ جزوهٔ ۱ واحدی · یا ۱۰×۱ + یک ۲ واحدی · یا ۴×۳ واحدی · یا هر ترکیب دیگر تا سقف ۱۲";
+    }
+    if (u >= 6) {
+      return "۶ جزوهٔ ۱ واحدی · یا ۳×۱ + یک ۳ واحدی · یا ۲×۳ واحدی · یا هر ترکیب دیگر تا سقف ۶";
+    }
+    return `${toFaDigits(u)} واحد برای ترکیب جزوه‌های ۱ / ۲ / ۳ واحدی`;
+  }
+
+  function unitComboSentence(counts) {
+    const parts = [];
+    const n1 = counts[1] || 0;
+    const n2 = counts[2] || 0;
+    const n3 = counts[3] || 0;
+    if (n1) parts.push(`${toFaDigits(n1)} جزوهٔ ۱ واحدی`);
+    if (n2) parts.push(`${toFaDigits(n2)} جزوهٔ ۲ واحدی`);
+    if (n3) parts.push(`${toFaDigits(n3)} جزوهٔ ۳ واحدی`);
+    if (!parts.length) return "هنوز چیزی انتخاب نکردی — با + اضافه کن";
+    return `الان می‌تونی بگیری: ${parts.join(" + ")}`;
+  }
+
+  function landingPackCardHtml(pkg) {
+    const units = Number(pkg.units) || 0;
+    const list = Number(pkg.list_price_irt || 0);
+    const price = Number(pkg.price_irt || 0);
+    const disc = Number(pkg.discount_pct || 0);
+    const featured = pkg.featured ? " jh-pack-landing--featured" : "";
+    const was =
+      list > price
+        ? `<span class="jh-pack-landing-was">${money(list)}</span>`
+        : "";
+    return `<article class="jh-pack-landing${featured}" data-pack-units="${units}" data-pack-sku="${S().esc(
+      pkg.sku
+    )}">
+      <div class="jh-pack-landing-top">
+        <span class="jh-pack-landing-off">${toFaDigits(disc || 50)}٪ تخفیف</span>
+        <h3>${S().esc(pkg.title_fa || "پکیج واحدی")}</h3>
+        <p class="jh-pack-landing-cap">${S().esc(packCapacityHint(units))}</p>
+        <div class="jh-pack-landing-price">
+          ${was}
+          <strong>${money(price)}</strong>
+        </div>
+        <p class="jh-pack-landing-unit">≈ ${money(
+          pkg.unit_value_irt || Math.floor(price / Math.max(1, units))
+        )} برای هر واحد</p>
+        <button type="button" class="jh-btn jh-pack-landing-buy" data-unit-sku="${S().esc(
+          pkg.sku
+        )}">خرید پکیج ${toFaDigits(units)} واحدی</button>
+      </div>
+      <div class="jh-unit-calc" data-budget="${units}">
+        <p class="jh-unit-calc-title">ماشین‌حساب ساده — با این پکیج چه می‌خری؟</p>
+        <div class="jh-unit-calc-rows">
+          ${[1, 2, 3]
+            .map(
+              (size) => `<div class="jh-unit-calc-row" data-size="${size}">
+            <span class="jh-unit-calc-label">جزوهٔ ${toFaDigits(size)} واحدی</span>
+            <div class="jh-unit-calc-ctrl">
+              <button type="button" class="jh-unit-calc-btn" data-delta="-1" aria-label="کم کردن">−</button>
+              <strong class="jh-unit-calc-count" data-count>۰</strong>
+              <button type="button" class="jh-unit-calc-btn" data-delta="1" aria-label="اضافه">+</button>
+            </div>
+          </div>`
+            )
+            .join("")}
+        </div>
+        <p class="jh-unit-calc-remain"><span data-remain>${toFaDigits(
+          units
+        )}</span> واحد باقی‌مانده از ${toFaDigits(units)}</p>
+        <p class="jh-unit-calc-sentence" data-sentence>هنوز چیزی انتخاب نکردی — با + اضافه کن</p>
+      </div>
+    </article>`;
+  }
+
+  function bindUnitCalculator(root) {
+    root.querySelectorAll(".jh-unit-calc").forEach((calc) => {
+      const budget = Number(calc.getAttribute("data-budget") || 0);
+      const counts = { 1: 0, 2: 0, 3: 0 };
+      const remainEl = calc.querySelector("[data-remain]");
+      const sentenceEl = calc.querySelector("[data-sentence]");
+      const paint = () => {
+        const used =
+          counts[1] * 1 + counts[2] * 2 + counts[3] * 3;
+        const left = Math.max(0, budget - used);
+        if (remainEl) remainEl.textContent = toFaDigits(left);
+        if (sentenceEl) sentenceEl.textContent = unitComboSentence(counts);
+        calc.querySelectorAll(".jh-unit-calc-row").forEach((row) => {
+          const size = Number(row.getAttribute("data-size") || 0);
+          const countEl = row.querySelector("[data-count]");
+          if (countEl) countEl.textContent = toFaDigits(counts[size] || 0);
+          const plus = row.querySelector('[data-delta="1"]');
+          const minus = row.querySelector('[data-delta="-1"]');
+          if (plus) plus.disabled = left < size;
+          if (minus) minus.disabled = (counts[size] || 0) <= 0;
+        });
+      };
+      calc.querySelectorAll(".jh-unit-calc-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const row = btn.closest(".jh-unit-calc-row");
+          const size = Number(row?.getAttribute("data-size") || 0);
+          const delta = Number(btn.getAttribute("data-delta") || 0);
+          if (!size || !delta) return;
+          const used =
+            counts[1] * 1 + counts[2] * 2 + counts[3] * 3;
+          if (delta > 0) {
+            if (used + size > budget) return;
+            counts[size] = (counts[size] || 0) + 1;
+          } else if ((counts[size] || 0) > 0) {
+            counts[size] -= 1;
+          }
+          paint();
+        });
+      });
+      paint();
+    });
+  }
+
+  function mountLandingPacks(errEl) {
+    const host = $("#jh-landing-packs");
+    if (!host) return;
+    const packs = defaultUnitCatalog().filter(
+      (p) => p.sku === "units_6" || p.sku === "units_12"
+    );
+    host.innerHTML = packs.map(landingPackCardHtml).join("");
+    bindUnitCalculator(host);
+    host.querySelectorAll("[data-unit-sku]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const sku = btn.getAttribute("data-unit-sku") || "";
+        if (!sku) return;
+        const me = await ensureSession().catch(() => null);
+        if (!me) {
+          const next = `index.html#jh-unit-packs`;
+          location.href = `login.html?next=${encodeURIComponent(next)}`;
+          return;
+        }
+        await payUnitSku(sku, btn, errEl || $("#jh-err"));
+      });
+    });
+    if (location.hash === "#jh-unit-packs") {
+      requestAnimationFrame(() => {
+        $("#jh-unit-packs")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
+  }
+
   function incomeUnitValueOf(wallet) {
     const n = Number(wallet?.income_unit_value_irt || 0);
     if (n > 0) return n;
@@ -6307,11 +6702,20 @@
           }
           if (q.trim()) {
             const qq = q.trim();
-            list = list.filter(
-              (p) =>
-                String(p.content_code || "").includes(fromFaDigits(qq)) ||
-                (p.title || "").includes(qq)
-            );
+            const codeQ = fromFaDigits(normSearchQuery(qq));
+            list = list.filter((p) => {
+              const code = String(p.content_code || "");
+              if (codeQ && code.includes(codeQ)) return true;
+              const blob = [
+                p.title,
+                p.course_name,
+                p.subject,
+                p.authors_text,
+                p.major,
+                p.professor_name,
+              ].join(" ");
+              return textMatchesQuery(blob, qq);
+            });
           }
           const gradeRank = { A: 4, B: 3, C: 2, D: 1 };
           list.sort((a, b) => {
@@ -6336,7 +6740,7 @@
               <p>فایل آماده و استاندارد داری؟ ثبت و بررسی انتشار هزینه اولیه ندارد.</p>
               <div class="jh-actions">
                 <a class="jh-btn" href="submit.html">ثبت جزوه جدید</a>
-                <a class="jh-btn secondary" href="learn.html#publish-steps">شرایط و مقررات</a>
+                <a class="jh-btn secondary" href="learn.html?hub=rules#revenue">شرایط و مقررات</a>
               </div>
             </div>`;
             return;
@@ -6867,7 +7271,7 @@
             </div>
             <div class="jh-help-write-actions">
               <a class="jh-btn" href="submit.html">شروع / ادامه نوشتن</a>
-              <a class="jh-btn secondary" href="learn.html#publish-steps">آموزش و راهنما و قوانین</a>
+              <a class="jh-btn secondary" href="learn.html?hub=teach#publish-steps">آموزش و راهنما و قوانین</a>
               <a class="jh-btn secondary" href="account.html?tab=tickets">درخواست کمک از پشتیبانی</a>
             </div>
           </section>`;

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>انتقال به درگاه پرداخت · بلوک</title>
+  <link rel="icon" href="../assets/bolok-logo.svg?v=59" type="image/svg+xml" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Tahoma, Vazirmatn, sans-serif;
+      background: #f7f4ef;
+      color: #18181b;
+    }
+    .card {
+      width: min(26rem, 92vw);
+      padding: 1.5rem 1.25rem;
+      border: 2px solid #111;
+      border-radius: 1rem;
+      background: #fff;
+      box-shadow: 4px 4px 0 #111;
+      text-align: center;
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+    p { margin: 0; font-size: 0.92rem; line-height: 1.6; color: #52525b; }
+    .err h1 { color: #9f1239; }
+  </style>
+</head>
+<body>
+  <main class="card" id="box" aria-live="polite">
+    <h1>در حال انتقال به درگاه…</h1>
+    <p>لطفاً چند لحظه صبر کن.</p>
+  </main>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var auth = (q.get("authority") || q.get("Authority") || "").trim();
+      var sandbox = q.get("sandbox") === "1";
+      var box = document.getElementById("box");
+      // ZarinPal authority: typically A + alphanumerics
+      if (!auth || !/^[A-Za-z0-9_-]{8,128}$/.test(auth)) {
+        box.className = "card err";
+        box.innerHTML = "<h1>لینک پرداخت نامعتبر است</h1><p>از اپ یا سایت دوباره پرداخت را شروع کن.</p>";
+        return;
+      }
+      var base = sandbox
+        ? "https://sandbox.zarinpal.com"
+        : "https://payment.bolokapp.ir";
+      location.replace(base + "/pg/StartPay/" + encodeURIComponent(auth));
+    })();
+  </script>
+</body>
+</html>
