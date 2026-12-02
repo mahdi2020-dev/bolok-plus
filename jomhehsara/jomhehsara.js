@@ -297,9 +297,15 @@
     const PREVIEW_MAX = Math.max(1, Math.min(freePreviewCap(bookTotal), bookTotal));
     const clampPage = (n) =>
       Math.max(1, Math.min(PREVIEW_MAX, Math.floor(Number(n) || 1)));
+    const chevronSvg = (dir) =>
+      dir === "next"
+        ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
     host.innerHTML = `
       <div class="jh-flip jh-flip--modern" data-flip>
-        <div class="jh-flip-stage">
+        <div class="jh-flip-stage" data-flip-open-zone>
+          <button type="button" class="jh-flip-edge jh-flip-edge--prev" data-flip-prev title="صفحه قبل" aria-label="صفحه قبل" hidden>${chevronSvg("prev")}</button>
+          <button type="button" class="jh-flip-edge jh-flip-edge--next" data-flip-next title="صفحه بعد" aria-label="صفحه بعد" hidden>${chevronSvg("next")}</button>
           <div class="jh-flip-sheet" data-flip-sheet>
             <canvas class="jh-flip-canvas" hidden></canvas>
           </div>
@@ -318,15 +324,19 @@
             <strong>ادامه بعد از خرید</strong>
             <span>پیش‌نمایش رایگان فقط تا صفحه ${toFaDigits(PREVIEW_MAX)} است</span>
           </div>
+          <div class="jh-flip-open-hint" data-flip-open-hint hidden>
+            <span>برای بزرگ‌نمایی بزن</span>
+          </div>
           <div class="jh-flip-chrome" data-flip-chrome hidden>
             <span class="jh-flip-pill" dir="rtl" aria-live="polite">
+              <span class="jh-flip-pill-label">صفحه</span>
               <b data-flip-cur>۱</b>
-              <span class="jh-flip-pill-sep">/</span>
+              <span class="jh-flip-pill-sep">از</span>
               <b data-flip-free>${toFaDigits(PREVIEW_MAX)}</b>
-              <span class="jh-flip-pill-hint">پیش‌نمایش</span>
             </span>
-            <button type="button" class="jh-flip-zoom-fab" data-flip-zoom-open title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی">
+            <button type="button" class="jh-flip-zoom-fab" data-flip-zoom-open title="باز کردن پیش‌نمایش" aria-label="باز کردن پیش‌نمایش">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+              <span>باز کردن</span>
             </button>
           </div>
         </div>
@@ -339,6 +349,9 @@
     const lockBox = host.querySelector("[data-flip-lock]");
     const chrome = host.querySelector("[data-flip-chrome]");
     const zoomFab = host.querySelector("[data-flip-zoom-open]");
+    const openHint = host.querySelector("[data-flip-open-hint]");
+    const edgePrev = host.querySelector("[data-flip-prev]");
+    const edgeNext = host.querySelector("[data-flip-next]");
     const curEl = host.querySelector("[data-flip-cur]");
     const freeEl = host.querySelector("[data-flip-free]");
     const retryBtn = host.querySelector("[data-flip-retry]");
@@ -352,8 +365,18 @@
     const setUi = () => {
       if (curEl) curEl.textContent = toFaDigits(pageNo);
       if (freeEl) freeEl.textContent = toFaDigits(previewTotal);
-      if (chrome) chrome.hidden = !pdf || !!canvas?.hidden;
-      if (zoomFab) zoomFab.hidden = !pdf || !!canvas?.hidden;
+      const ready = !!pdf && canvas && !canvas.hidden;
+      if (chrome) chrome.hidden = !ready;
+      if (zoomFab) zoomFab.hidden = !ready;
+      if (openHint) openHint.hidden = !ready;
+      if (edgePrev) {
+        edgePrev.hidden = !ready;
+        edgePrev.disabled = pageNo <= 1;
+      }
+      if (edgeNext) {
+        edgeNext.hidden = !ready;
+        edgeNext.disabled = pageNo >= previewTotal && bookTotal <= previewTotal;
+      }
     };
 
     const flashLock = () => {
@@ -365,6 +388,14 @@
       }, 1600);
     };
 
+    const goPrev = () => {
+      if (pageNo > 1) renderPage(pageNo - 1);
+    };
+    const goNext = () => {
+      if (pageNo < previewTotal) renderPage(pageNo + 1);
+      else if (bookTotal > previewTotal) flashLock();
+    };
+
     const showState = (mode) => {
       if (loading) loading.hidden = mode !== "loading";
       if (errBox) errBox.hidden = mode !== "error";
@@ -374,6 +405,10 @@
       if (lockBox && mode !== "ready") lockBox.hidden = true;
       if (chrome) chrome.hidden = mode !== "ready";
       if (zoomFab) zoomFab.hidden = mode !== "ready";
+      if (openHint) openHint.hidden = mode !== "ready";
+      if (edgePrev) edgePrev.hidden = mode !== "ready";
+      if (edgeNext) edgeNext.hidden = mode !== "ready";
+      if (mode === "ready") setUi();
     };
 
     const renderPdfPageToCanvas = async (page, targetCanvas, fitW, fitH, minScale = 1) => {
@@ -432,26 +467,40 @@
       zoomOverlay = document.createElement("div");
       zoomOverlay.className = "jh-preview-zoom";
       zoomOverlay.innerHTML = `
-        <div class="jh-preview-zoom-panel jh-preview-zoom-panel--modern" role="dialog" aria-modal="true" aria-label="بزرگ‌نمایی پیش‌نمایش">
+        <div class="jh-preview-zoom-panel jh-preview-zoom-panel--cinema" role="dialog" aria-modal="true" aria-label="پیش‌نمایش رایگان">
           <header class="jh-preview-zoom-head">
             <div class="jh-preview-zoom-title">
               <span class="jh-preview-zoom-eyebrow">پیش‌نمایش رایگان</span>
-              <strong data-z-title>${toFaDigits(pageNo)} / ${toFaDigits(previewTotal)}</strong>
+              <strong data-z-title dir="rtl">صفحه ${toFaDigits(pageNo)} از ${toFaDigits(previewTotal)}</strong>
             </div>
-            <div class="jh-preview-zoom-tools">
-              <button type="button" class="jh-preview-zoom-tool" data-z-out title="کوچک‌تر">−</button>
-              <button type="button" class="jh-preview-zoom-tool" data-z-reset title="اندازه صفحه" data-z-pct>۱۰۰٪</button>
-              <button type="button" class="jh-preview-zoom-tool" data-z-in title="بزرگ‌تر">+</button>
-              <button type="button" class="jh-preview-zoom-nav" data-z-prev ${pageNo <= 1 ? "disabled" : ""} title="صفحه قبل" aria-label="صفحه قبل">›</button>
-              <button type="button" class="jh-preview-zoom-nav" data-z-next ${pageNo >= previewTotal ? "disabled" : ""} title="صفحه بعد" aria-label="صفحه بعد">‹</button>
-              <button type="button" class="jh-preview-zoom-close" data-z-close aria-label="بستن">×</button>
-            </div>
+            <button type="button" class="jh-preview-zoom-close" data-z-close aria-label="بستن">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
           </header>
-          <div class="jh-preview-zoom-stage" data-z-stage>
-            <canvas class="jh-preview-zoom-canvas" data-z-canvas></canvas>
+          <div class="jh-preview-zoom-body">
+            <button type="button" class="jh-preview-zoom-edge jh-preview-zoom-edge--next" data-z-next ${pageNo >= previewTotal ? "disabled" : ""} title="صفحه بعد" aria-label="صفحه بعد">${chevronSvg("next")}</button>
+            <div class="jh-preview-zoom-stage" data-z-stage>
+              <canvas class="jh-preview-zoom-canvas" data-z-canvas></canvas>
+            </div>
+            <button type="button" class="jh-preview-zoom-edge jh-preview-zoom-edge--prev" data-z-prev ${pageNo <= 1 ? "disabled" : ""} title="صفحه قبل" aria-label="صفحه قبل">${chevronSvg("prev")}</button>
           </div>
+          <footer class="jh-preview-zoom-dock">
+            <div class="jh-preview-zoom-dock-nav">
+              <button type="button" class="jh-preview-zoom-dock-btn" data-z-prev title="صفحه قبل" aria-label="صفحه قبل">${chevronSvg("prev")}<span>قبل</span></button>
+              <span class="jh-preview-zoom-dock-count" data-z-dock-count dir="rtl">${toFaDigits(pageNo)} / ${toFaDigits(previewTotal)}</span>
+              <button type="button" class="jh-preview-zoom-dock-btn" data-z-next title="صفحه بعد" aria-label="صفحه بعد"><span>بعد</span>${chevronSvg("next")}</button>
+            </div>
+            <div class="jh-preview-zoom-dock-zoom" role="group" aria-label="بزرگ‌نمایی">
+              <button type="button" class="jh-preview-zoom-tool" data-z-out title="کوچک‌تر" aria-label="کوچک‌تر">−</button>
+              <button type="button" class="jh-preview-zoom-tool jh-preview-zoom-tool--pct" data-z-reset title="اندازه صفحه" data-z-pct>۱۰۰٪</button>
+              <button type="button" class="jh-preview-zoom-tool" data-z-in title="بزرگ‌تر" aria-label="بزرگ‌تر">+</button>
+            </div>
+          </footer>
         </div>`;
       document.body.appendChild(zoomOverlay);
+      requestAnimationFrame(() => {
+        zoomOverlay?.classList.add("is-open");
+      });
       const zCanvas = zoomOverlay.querySelector("[data-z-canvas]");
       const zStage = zoomOverlay.querySelector("[data-z-stage]");
       const zPct = zoomOverlay.querySelector("[data-z-pct]");
@@ -464,6 +513,8 @@
       let dragging = false;
       let dragOrigin = null;
       let painting = false;
+      let swipeX = null;
+      let swipeY = null;
 
       const waitFrames = (n = 2) =>
         new Promise((resolve) => {
@@ -513,6 +564,21 @@
         applyTransform();
       };
 
+      const syncNav = () => {
+        const title = zoomOverlay.querySelector("[data-z-title]");
+        if (title)
+          title.textContent = `صفحه ${toFaDigits(zPage)} از ${toFaDigits(previewTotal)}`;
+        const dockCount = zoomOverlay.querySelector("[data-z-dock-count]");
+        if (dockCount)
+          dockCount.textContent = `${toFaDigits(zPage)} / ${toFaDigits(previewTotal)}`;
+        zoomOverlay.querySelectorAll("[data-z-prev]").forEach((btn) => {
+          btn.disabled = zPage <= 1;
+        });
+        zoomOverlay.querySelectorAll("[data-z-next]").forEach((btn) => {
+          btn.disabled = zPage >= previewTotal && bookTotal <= previewTotal;
+        });
+      };
+
       const paintZoomPage = async (n) => {
         if (!zCanvas || !zStage || painting) return;
         painting = true;
@@ -520,8 +586,8 @@
           await waitFrames(2);
           const target = clampPage(n);
           const page = await pdf.getPage(target);
-          const fitW = Math.max(180, zStage.clientWidth - 48);
-          const fitH = Math.max(180, zStage.clientHeight - 48);
+          const fitW = Math.max(180, zStage.clientWidth - 24);
+          const fitH = Math.max(180, zStage.clientHeight - 24);
           const painted = await renderPdfPageToCanvas(
             page,
             zCanvas,
@@ -536,15 +602,24 @@
           panX = 0;
           panY = 0;
           applyTransform();
-          const title = zoomOverlay.querySelector("[data-z-title]");
-          if (title)
-            title.textContent = `${toFaDigits(zPage)} / ${toFaDigits(previewTotal)}`;
-          const prev = zoomOverlay.querySelector("[data-z-prev]");
-          const next = zoomOverlay.querySelector("[data-z-next]");
-          if (prev) prev.disabled = zPage <= 1;
-          if (next) next.disabled = zPage >= previewTotal && bookTotal <= previewTotal;
+          syncNav();
         } finally {
           painting = false;
+        }
+      };
+
+      const stepPrev = async () => {
+        if (zPage > 1) {
+          await paintZoomPage(zPage - 1);
+          renderPage(zPage);
+        }
+      };
+      const stepNext = async () => {
+        if (zPage < previewTotal) {
+          await paintZoomPage(zPage + 1);
+          renderPage(zPage);
+        } else if (bookTotal > previewTotal) {
+          flashLock();
         }
       };
 
@@ -556,7 +631,31 @@
         }, 120);
       };
       const onKey = (e) => {
-        if (e.key === "Escape") teardownZoom();
+        if (e.key === "Escape") {
+          teardownZoom();
+          return;
+        }
+        // RTL booklet: Left = next, Right = previous
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepNext();
+        }
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepPrev();
+        }
+        if (e.key === "+" || e.key === "=") {
+          e.preventDefault();
+          setZoom(zScale + 0.25);
+        }
+        if (e.key === "-" || e.key === "_") {
+          e.preventDefault();
+          setZoom(zScale - 0.25);
+        }
+        if (e.key === "0") {
+          e.preventDefault();
+          setZoom(1);
+        }
       };
       const teardownZoom = () => {
         window.removeEventListener("resize", onResize);
@@ -578,19 +677,17 @@
       zoomOverlay.querySelector("[data-z-reset]")?.addEventListener("click", () => {
         setZoom(1);
       });
-      zoomOverlay.querySelector("[data-z-prev]")?.addEventListener("click", async () => {
-        if (zPage > 1) {
-          await paintZoomPage(zPage - 1);
-          renderPage(zPage);
-        }
+      zoomOverlay.querySelectorAll("[data-z-prev]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          stepPrev();
+        });
       });
-      zoomOverlay.querySelector("[data-z-next]")?.addEventListener("click", async () => {
-        if (zPage < previewTotal) {
-          await paintZoomPage(zPage + 1);
-          renderPage(zPage);
-        } else if (bookTotal > previewTotal) {
-          flashLock();
-        }
+      zoomOverlay.querySelectorAll("[data-z-next]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          stepNext();
+        });
       });
 
       zStage?.addEventListener(
@@ -609,20 +706,35 @@
       );
 
       const onPointerDown = (e) => {
+        swipeX = e.clientX;
+        swipeY = e.clientY;
         if (!overflows() && zScale <= 1) return;
         dragging = true;
         dragOrigin = { x: e.clientX - panX, y: e.clientY - panY };
         zStage?.setPointerCapture?.(e.pointerId);
       };
       const onPointerMove = (e) => {
-        if (!dragging || !dragOrigin) return;
-        panX = e.clientX - dragOrigin.x;
-        panY = e.clientY - dragOrigin.y;
-        applyTransform();
+        if (dragging && dragOrigin) {
+          panX = e.clientX - dragOrigin.x;
+          panY = e.clientY - dragOrigin.y;
+          applyTransform();
+        }
       };
-      const onPointerUp = () => {
+      const onPointerUp = (e) => {
+        const startX = swipeX;
+        const startY = swipeY;
+        const wasDragging = dragging;
         dragging = false;
         dragOrigin = null;
+        swipeX = null;
+        swipeY = null;
+        if (wasDragging || zScale > 1.01 || startX == null) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - (startY ?? e.clientY);
+        if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+        // Finger moves right → previous page (RTL); left → next
+        if (dx > 0) stepPrev();
+        else stepNext();
       };
       zStage?.addEventListener("pointerdown", onPointerDown);
       zStage?.addEventListener("pointermove", onPointerMove);
@@ -690,18 +802,44 @@
       e.stopPropagation();
       openZoom();
     });
-    canvas?.addEventListener("dblclick", () => openZoom());
+    edgePrev?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      goPrev();
+    });
+    edgeNext?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      goNext();
+    });
+
+    let openGuard = 0;
+    const openFromCard = (e) => {
+      if (!pdf || canvas?.hidden) return;
+      if (e?.target?.closest?.("[data-flip-prev],[data-flip-next],[data-flip-zoom-open],[data-flip-retry]"))
+        return;
+      const now = Date.now();
+      if (now - openGuard < 350) return;
+      openGuard = now;
+      openZoom();
+    };
+    sheet?.addEventListener("click", openFromCard);
+    openHint?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openZoom();
+    });
 
     host.tabIndex = 0;
     host.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        if (pageNo < previewTotal) renderPage(pageNo + 1);
-        else if (bookTotal > previewTotal) flashLock();
+        goNext();
       }
-      if (e.key === "ArrowRight" && pageNo > 1) {
+      if (e.key === "ArrowRight") {
         e.preventDefault();
-        renderPage(pageNo - 1);
+        goPrev();
+      }
+      if ((e.key === "Enter" || e.key === " ") && pdf) {
+        e.preventDefault();
+        openZoom();
       }
       if ((e.key === "+" || e.key === "=") && pdf) {
         e.preventDefault();
@@ -710,10 +848,27 @@
     });
 
     let touchX = null;
+    let touchY = null;
+    let touchMoved = false;
     host.addEventListener(
       "touchstart",
       (e) => {
         touchX = e.changedTouches?.[0]?.clientX ?? null;
+        touchY = e.changedTouches?.[0]?.clientY ?? null;
+        touchMoved = false;
+      },
+      { passive: true }
+    );
+    host.addEventListener(
+      "touchmove",
+      (e) => {
+        if (touchX == null) return;
+        const x = e.changedTouches?.[0]?.clientX;
+        const y = e.changedTouches?.[0]?.clientY;
+        if (x == null) return;
+        if (Math.abs(x - touchX) > 12 || Math.abs((y ?? 0) - (touchY ?? 0)) > 12) {
+          touchMoved = true;
+        }
       },
       { passive: true }
     );
@@ -722,15 +877,33 @@
       (e) => {
         if (touchX == null) return;
         const x = e.changedTouches?.[0]?.clientX;
-        if (x == null) return;
-        const dx = x - touchX;
-        touchX = null;
-        if (Math.abs(dx) < 40) return;
-        if (dx > 0 && pageNo > 1) renderPage(pageNo - 1);
-        if (dx < 0) {
-          if (pageNo < previewTotal) renderPage(pageNo + 1);
-          else if (bookTotal > previewTotal) flashLock();
+        if (x == null) {
+          touchX = null;
+          return;
         }
+        const dx = x - touchX;
+        const startX = touchX;
+        touchX = null;
+        touchY = null;
+        if (Math.abs(dx) >= 40 && touchMoved) {
+          if (dx > 0) goPrev();
+          else goNext();
+          return;
+        }
+        // Tap on page → open cinema preview (mobile + desktop parity)
+        const t = e.target;
+        if (
+          pdf &&
+          !canvas?.hidden &&
+          t &&
+          (t === canvas ||
+            t === sheet ||
+            t?.closest?.("[data-flip-sheet],[data-flip-open-hint]")) &&
+          !t.closest?.("[data-flip-prev],[data-flip-next],[data-flip-zoom-open]")
+        ) {
+          if (Math.abs(dx) < 18) openFromCard({ target: t });
+        }
+        void startX;
       },
       { passive: true }
     );
