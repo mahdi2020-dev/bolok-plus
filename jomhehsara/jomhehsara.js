@@ -15,7 +15,70 @@
     published: "منتشرشده",
     suspended: "معلق",
     stopped: "متوقف",
+    preorder_pending_review: "پیش‌سفارش · بررسی لیستینگ",
+    preorder_listed: "پیش‌سفارش · در ویترین",
+    preorder_cancelled: "پیش‌سفارش لغو شده",
   };
+
+  const QUALITY_GRADES = [
+    "A+++",
+    "A++",
+    "A+",
+    "A",
+    "B",
+    "C",
+    "D",
+    "F",
+  ];
+  const QUALITY_GRADE_LABELS = {
+    "A+++": "استثنایی",
+    "A++": "عالی+",
+    "A+": "عالی",
+    A: "خیلی خوب",
+    B: "سالم و درست",
+    C: "قابل قبول",
+    D: "ضعیف",
+    F: "مردود",
+  };
+  const QUALITY_GRADE_RANK = {
+    "A+++": 8,
+    "A++": 7,
+    "A+": 6,
+    A: 5,
+    B: 4,
+    C: 3,
+    D: 2,
+    F: 1,
+  };
+
+  function normalizeQualityGrade(raw) {
+    const g = String(raw || "")
+      .trim()
+      .toUpperCase();
+    return QUALITY_GRADES.includes(g) ? g : "B";
+  }
+
+  function qualityGradeLabel(raw) {
+    const g = normalizeQualityGrade(raw);
+    return QUALITY_GRADE_LABELS[g] || QUALITY_GRADE_LABELS.B;
+  }
+
+  function qualityGradePosterHtml(p) {
+    const grade = normalizeQualityGrade(p?.quality_grade);
+    const label =
+      (p?.quality_grade_label && String(p.quality_grade_label).trim()) ||
+      qualityGradeLabel(grade);
+    const tone = grade.replace(/\+/g, "p").toLowerCase();
+    return `<div class="jh-grade-poster jh-grade-poster--${S().esc(
+      tone
+    )}" role="img" aria-label="سطح کیفیت ${S().esc(grade)} · ${S().esc(
+      label
+    )}">
+      <span class="jh-grade-poster-kicker">سطح کیفیت</span>
+      <strong class="jh-grade-poster-mark" dir="ltr">${S().esc(grade)}</strong>
+      <span class="jh-grade-poster-label">${S().esc(label)}</span>
+    </div>`;
+  }
 
   function buzz(pattern = [35, 45, 55]) {
     try {
@@ -40,7 +103,7 @@
     if (/توضیح|محتویات|outline/i.test(t)) return "#outline_text";
     if (/عنوان/.test(t)) return "#title";
     if (/توضیحات|خلاصه|summary/i.test(t)) return "#summary";
-    if (/PDF|پی‌دی‌اف|فایل PDF/i.test(t)) return "#file_pdf";
+    if (/PDF|پی‌دی‌اف|فایل PDF|ZIP|زیپ|بسته/i.test(t)) return "#file_zip";
     if (/تعهد|حقوق|حقوقی|سلامت/.test(t)) return "#rights";
     return null;
   }
@@ -235,7 +298,7 @@
     const clampPage = (n) =>
       Math.max(1, Math.min(PREVIEW_MAX, Math.floor(Number(n) || 1)));
     host.innerHTML = `
-      <div class="jh-flip" data-flip>
+      <div class="jh-flip jh-flip--modern" data-flip>
         <div class="jh-flip-stage">
           <div class="jh-flip-sheet" data-flip-sheet>
             <canvas class="jh-flip-canvas" hidden></canvas>
@@ -255,33 +318,17 @@
             <strong>ادامه بعد از خرید</strong>
             <span>پیش‌نمایش رایگان فقط تا صفحه ${toFaDigits(PREVIEW_MAX)} است</span>
           </div>
-          <button type="button" class="jh-flip-zoom-fab" data-flip-zoom-open hidden title="بزرگ‌نمایی">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
-            <span>بزرگ‌نمایی</span>
-          </button>
-        </div>
-        <div class="jh-flip-bar">
-          <button type="button" class="jh-flip-btn jh-flip-btn--prev" data-flip-prev aria-label="صفحه قبل" title="صفحه قبل">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-          </button>
-          <div class="jh-flip-meta">
-            <div class="jh-flip-pager" dir="rtl">
-              صفحه <b data-flip-cur>۱</b>
-              <span class="jh-flip-pager-sep">از</span>
-              <b data-flip-book>${toFaDigits(bookTotal)}</b>
-              <span class="jh-flip-free-hint">· رایگان تا ${toFaDigits(PREVIEW_MAX)}</span>
-            </div>
-            <div class="jh-flip-track" data-flip-track role="progressbar"
-              aria-valuemin="1" aria-valuemax="${PREVIEW_MAX}" aria-valuenow="1"
-              aria-label="پیش‌نمایش صفحات ۱ تا ${toFaDigits(PREVIEW_MAX)}">
-              <span class="jh-flip-track-fill" data-flip-fill></span>
-              <span class="jh-flip-track-knob" data-flip-knob></span>
-            </div>
-            <div class="jh-flip-dots" data-flip-dots aria-hidden="true"></div>
+          <div class="jh-flip-chrome" data-flip-chrome hidden>
+            <span class="jh-flip-pill" dir="rtl" aria-live="polite">
+              <b data-flip-cur>۱</b>
+              <span class="jh-flip-pill-sep">/</span>
+              <b data-flip-free>${toFaDigits(PREVIEW_MAX)}</b>
+              <span class="jh-flip-pill-hint">پیش‌نمایش</span>
+            </span>
+            <button type="button" class="jh-flip-zoom-fab" data-flip-zoom-open title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+            </button>
           </div>
-          <button type="button" class="jh-flip-btn jh-flip-btn--next" data-flip-next aria-label="صفحه بعد" title="صفحه بعد">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-          </button>
         </div>
       </div>`;
     const canvas = host.querySelector(".jh-flip-canvas");
@@ -290,15 +337,10 @@
     const loading = host.querySelector(".jh-flip-loading");
     const errBox = host.querySelector(".jh-flip-error");
     const lockBox = host.querySelector("[data-flip-lock]");
+    const chrome = host.querySelector("[data-flip-chrome]");
     const zoomFab = host.querySelector("[data-flip-zoom-open]");
     const curEl = host.querySelector("[data-flip-cur]");
-    const bookEl = host.querySelector("[data-flip-book]");
-    const dotsEl = host.querySelector("[data-flip-dots]");
-    const fillEl = host.querySelector("[data-flip-fill]");
-    const knobEl = host.querySelector("[data-flip-knob]");
-    const trackEl = host.querySelector("[data-flip-track]");
-    const prevBtn = host.querySelector("[data-flip-prev]");
-    const nextBtn = host.querySelector("[data-flip-next]");
+    const freeEl = host.querySelector("[data-flip-free]");
     const retryBtn = host.querySelector("[data-flip-retry]");
     let pdf = null;
     let pageNo = 1;
@@ -307,41 +349,11 @@
     let lockFlash = null;
     let zoomOverlay = null;
 
-    const paintDots = () => {
-      if (!dotsEl) return;
-      dotsEl.innerHTML = Array.from({ length: previewTotal }, (_, i) => {
-        const n = i + 1;
-        return `<button type="button" class="jh-flip-dot${
-          n === pageNo ? " on" : ""
-        }" data-flip-goto="${n}" aria-label="صفحه ${toFaDigits(n)}"></button>`;
-      }).join("");
-      dotsEl.querySelectorAll("[data-flip-goto]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const n = clampPage(btn.getAttribute("data-flip-goto"));
-          if (n <= previewTotal) renderPage(n);
-        });
-      });
-    };
-
     const setUi = () => {
       if (curEl) curEl.textContent = toFaDigits(pageNo);
-      if (bookEl) bookEl.textContent = toFaDigits(bookTotal);
-      const pct =
-        previewTotal <= 1 ? 100 : ((pageNo - 1) / (previewTotal - 1)) * 100;
-      if (fillEl) fillEl.style.width = `${Math.max(8, pct)}%`;
-      if (knobEl) knobEl.style.insetInlineStart = `calc(${pct}% - 0.45rem)`;
-      if (trackEl) trackEl.setAttribute("aria-valuenow", String(pageNo));
-      if (prevBtn) prevBtn.disabled = !pdf || pageNo <= 1 || busy;
-      if (nextBtn) {
-        const atEnd = pageNo >= previewTotal;
-        const moreLocked = bookTotal > previewTotal;
-        nextBtn.disabled = !pdf || busy || (atEnd && !moreLocked);
-        nextBtn.classList.toggle("is-locked", !!pdf && atEnd && moreLocked);
-        nextBtn.title =
-          atEnd && moreLocked ? "ادامه بعد از خرید" : "صفحه بعد";
-      }
-      if (zoomFab) zoomFab.hidden = !pdf || canvas?.hidden;
-      paintDots();
+      if (freeEl) freeEl.textContent = toFaDigits(previewTotal);
+      if (chrome) chrome.hidden = !pdf || !!canvas?.hidden;
+      if (zoomFab) zoomFab.hidden = !pdf || !!canvas?.hidden;
     };
 
     const flashLock = () => {
@@ -360,12 +372,13 @@
       if (canvas) canvas.hidden = mode !== "ready";
       if (sheet) sheet.hidden = mode !== "ready";
       if (lockBox && mode !== "ready") lockBox.hidden = true;
+      if (chrome) chrome.hidden = mode !== "ready";
       if (zoomFab) zoomFab.hidden = mode !== "ready";
     };
 
     const renderPdfPageToCanvas = async (page, targetCanvas, fitW, fitH, minScale = 1) => {
       const base = page.getViewport({ scale: 1 });
-      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const dpr = Math.min(2.5, Math.max(1.5, window.devicePixelRatio || 1));
       const fit = Math.min(fitW / base.width, fitH / base.height);
       const cssScale = Math.max(minScale, fit);
       const vp = page.getViewport({ scale: cssScale * dpr });
@@ -419,27 +432,24 @@
       zoomOverlay = document.createElement("div");
       zoomOverlay.className = "jh-preview-zoom";
       zoomOverlay.innerHTML = `
-        <div class="jh-preview-zoom-panel" role="dialog" aria-modal="true" aria-label="بزرگ‌نمایی پیش‌نمایش">
+        <div class="jh-preview-zoom-panel jh-preview-zoom-panel--modern" role="dialog" aria-modal="true" aria-label="بزرگ‌نمایی پیش‌نمایش">
           <header class="jh-preview-zoom-head">
             <div class="jh-preview-zoom-title">
               <span class="jh-preview-zoom-eyebrow">پیش‌نمایش رایگان</span>
-              <strong data-z-title>صفحه ${toFaDigits(pageNo)} از ${toFaDigits(previewTotal)}</strong>
+              <strong data-z-title>${toFaDigits(pageNo)} / ${toFaDigits(previewTotal)}</strong>
             </div>
             <div class="jh-preview-zoom-tools">
               <button type="button" class="jh-preview-zoom-tool" data-z-out title="کوچک‌تر">−</button>
               <button type="button" class="jh-preview-zoom-tool" data-z-reset title="اندازه صفحه" data-z-pct>۱۰۰٪</button>
               <button type="button" class="jh-preview-zoom-tool" data-z-in title="بزرگ‌تر">+</button>
+              <button type="button" class="jh-preview-zoom-nav" data-z-prev ${pageNo <= 1 ? "disabled" : ""} title="صفحه قبل" aria-label="صفحه قبل">›</button>
+              <button type="button" class="jh-preview-zoom-nav" data-z-next ${pageNo >= previewTotal ? "disabled" : ""} title="صفحه بعد" aria-label="صفحه بعد">‹</button>
               <button type="button" class="jh-preview-zoom-close" data-z-close aria-label="بستن">×</button>
             </div>
           </header>
           <div class="jh-preview-zoom-stage" data-z-stage>
             <canvas class="jh-preview-zoom-canvas" data-z-canvas></canvas>
           </div>
-          <footer class="jh-preview-zoom-foot">
-            <button type="button" class="jh-preview-zoom-nav" data-z-prev ${pageNo <= 1 ? "disabled" : ""}>صفحه قبل</button>
-            <span class="jh-preview-zoom-hint">اسکرول برای زوم · درگ برای جابه‌جایی</span>
-            <button type="button" class="jh-preview-zoom-nav" data-z-next ${pageNo >= previewTotal ? "disabled" : ""}>صفحه بعد</button>
-          </footer>
         </div>`;
       document.body.appendChild(zoomOverlay);
       const zCanvas = zoomOverlay.querySelector("[data-z-canvas]");
@@ -528,11 +538,11 @@
           applyTransform();
           const title = zoomOverlay.querySelector("[data-z-title]");
           if (title)
-            title.textContent = `صفحه ${toFaDigits(zPage)} از ${toFaDigits(previewTotal)}`;
+            title.textContent = `${toFaDigits(zPage)} / ${toFaDigits(previewTotal)}`;
           const prev = zoomOverlay.querySelector("[data-z-prev]");
           const next = zoomOverlay.querySelector("[data-z-next]");
           if (prev) prev.disabled = zPage <= 1;
-          if (next) next.disabled = zPage >= previewTotal;
+          if (next) next.disabled = zPage >= previewTotal && bookTotal <= previewTotal;
         } finally {
           painting = false;
         }
@@ -675,16 +685,11 @@
       }
     };
 
-    prevBtn?.addEventListener("click", () => {
-      if (pageNo > 1) renderPage(pageNo - 1);
-    });
-    nextBtn?.addEventListener("click", () => {
-      if (pageNo < previewTotal) return renderPage(pageNo + 1);
-      if (bookTotal > previewTotal) flashLock();
-    });
     retryBtn?.addEventListener("click", () => loadPreview());
-    zoomFab?.addEventListener("click", () => openZoom());
-    canvas?.addEventListener("click", () => openZoom());
+    zoomFab?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openZoom();
+    });
     canvas?.addEventListener("dblclick", () => openZoom());
 
     host.tabIndex = 0;
@@ -974,6 +979,8 @@
   }
 
   const VPN_HINT_KEY = "jh_vpn_hint_dismissed_day";
+  const VPN_MSG_DISABLE =
+    "سایت وقتی فیلترشکن، VPN یا DNS changer روشن باشد درست کار نمی‌کند. لطفاً آن‌ها را خاموش کنید و صفحه را دوباره باز کنید.";
 
   function vpnHintDismissedToday() {
     try {
@@ -1003,77 +1010,100 @@
     }
   }
 
-  function paintVpnAdvisoryBanner(message) {
-    if ($("[data-jh-vpn-banner]")) return;
-    const el = document.createElement("aside");
-    el.className = "jh-vpn-banner";
-    el.setAttribute("data-jh-vpn-banner", "1");
-    el.setAttribute("role", "status");
-    el.innerHTML = `
-      <div class="jh-vpn-banner-inner">
-        <span class="jh-vpn-banner-ico" aria-hidden="true">⚠</span>
-        <div class="jh-vpn-banner-copy">
-          <strong>فیلترشکن، VPN یا DNS changer فعال به نظر می‌رسد</strong>
-          <p>${S().esc(
-            message ||
-              "برای استفادهٔ صحیح و کامل، فیلترشکن خود را خاموش بفرمایید."
-          )}</p>
-        </div>
-        <button type="button" class="jh-vpn-banner-x" data-jh-vpn-dismiss aria-label="بستن">×</button>
-      </div>`;
-    const dash = $(".jh-dash-main");
-    const wrap = $(".jh-wrap");
-    if (dash) {
-      const top = dash.querySelector(".jh-dash-top");
-      if (top?.nextSibling) dash.insertBefore(el, top.nextSibling);
-      else dash.prepend(el);
-    } else if (wrap) {
-      wrap.prepend(el);
-    } else {
-      document.body.prepend(el);
+  function sanitizeVpnMessage(raw) {
+    const t = String(raw || "").trim();
+    if (!t) return VPN_MSG_DISABLE;
+    // Never ask users to turn VPN/DNS ON
+    if (/روشن\s*کن|فعال\s*کن|turn\s*on|enable\s*(vpn|dns)/i.test(t)) {
+      return VPN_MSG_DISABLE;
     }
-    el.querySelector("[data-jh-vpn-dismiss]")?.addEventListener("click", () => {
-      dismissVpnHintToday();
-      el.remove();
+    return t;
+  }
+
+  function closeVpnPopup(root) {
+    dismissVpnHintToday();
+    document.body.classList.remove("jh-vpn-popup-open");
+    root?.remove();
+  }
+
+  function paintVpnAdvisoryPopup(message) {
+    if ($("[data-jh-vpn-popup]")) return;
+    const el = document.createElement("div");
+    el.className = "jh-vpn-popup";
+    el.setAttribute("data-jh-vpn-popup", "1");
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "jh-vpn-popup-title");
+    el.innerHTML = `
+      <div class="jh-vpn-popup-panel">
+        <div class="jh-vpn-popup-ico" aria-hidden="true">⚠</div>
+        <h2 id="jh-vpn-popup-title">اتصال مختل است</h2>
+        <p>${S().esc(sanitizeVpnMessage(message))}</p>
+        <p class="jh-vpn-popup-note">اگر VPN یا DNS changer روشن نیست، این پیام را ببند؛ مشکل از شبکهٔ دیگری است.</p>
+        <div class="jh-vpn-popup-actions">
+          <button type="button" class="jh-btn" data-jh-vpn-retry>متوجه شدم · بستن</button>
+        </div>
+      </div>`;
+    document.body.appendChild(el);
+    document.body.classList.add("jh-vpn-popup-open");
+    const finish = () => closeVpnPopup(el);
+    el.querySelector("[data-jh-vpn-retry]")?.addEventListener("click", finish);
+    el.addEventListener("click", (e) => {
+      if (e.target === el) finish();
     });
+    window.addEventListener(
+      "keydown",
+      function onEsc(ev) {
+        if (ev.key !== "Escape") return;
+        window.removeEventListener("keydown", onEsc);
+        finish();
+      },
+      { once: true }
+    );
+  }
+
+  async function probeSiteApiAlive(ms = 4500) {
+    if (!window.BolokSite?.api) return false;
+    try {
+      const raced = Promise.race([
+        S().api("/api/site/network-advisory"),
+        new Promise((_, reject) =>
+          window.setTimeout(() => reject(new Error("timeout")), ms)
+        ),
+      ]);
+      const res = await raced;
+      return { ok: true, res };
+    } catch (_) {
+      return { ok: false, res: null };
+    }
   }
 
   async function maybeShowVpnAdvisory() {
     if (vpnHintDismissedToday()) return;
-    let advise = false;
-    let message =
-      "برای استفادهٔ صحیح و کامل باید فیلترشکن، VPN یا DNS changer خود را خاموش بفرمایید.";
-    let apiKnown = false;
-    try {
-      if (window.BolokSite?.api) {
-        const res = await S().api("/api/site/network-advisory");
-        const d = res?.data || {};
-        const signal = String(d.signal || "");
-        const country = String(d.country || "")
-          .trim()
-          .toUpperCase();
-        if (d.message_fa) message = d.message_fa;
-        if (signal === "local" || country === "IR") {
-          // In Iran (edge country) — never warn for wrong OS timezone alone
-          return;
-        }
-        if (d.advise_disable_vpn || signal === "country") {
-          advise = true;
-          apiKnown = true;
-        } else if (signal === "unknown" || !country) {
-          apiKnown = false;
-        } else {
-          apiKnown = true;
-        }
+    if ($("[data-jh-vpn-popup]")) return;
+
+    const probe = await probeSiteApiAlive();
+    if (probe.ok) {
+      const d = probe.res?.data || {};
+      const signal = String(d.signal || "");
+      const country = String(d.country || "")
+        .trim()
+        .toUpperCase();
+      // In Iran (or local edge) — never show VPN popup
+      if (signal === "local" || country === "IR" || d.known_local) return;
+      // Abroad exit IP → VPN/DNS likely breaking Iran services
+      if (d.advise_disable_vpn || signal === "country" || d.known_abroad) {
+        paintVpnAdvisoryPopup(sanitizeVpnMessage(d.message_fa));
       }
-    } catch (_) {
-      apiKnown = false;
+      // API works & country unknown → do not nag (site is usable)
+      return;
     }
-    // TZ is only a weak fallback when country is unknown / API failed
-    if (!advise && !apiKnown && timezoneLooksAbroad()) {
-      advise = true;
+
+    // API unreachable: only blame VPN/DNS when timezone also looks abroad.
+    // If TZ is Asia/Tehran, treat as generic outage — never say «VPN را روشن کنید».
+    if (timezoneLooksAbroad()) {
+      paintVpnAdvisoryPopup(VPN_MSG_DISABLE);
     }
-    if (advise) paintVpnAdvisoryBanner(message);
   }
 
   function wireJhNavToggle(bar) {
@@ -1527,18 +1557,15 @@
         <span class="jh-cover-kind">${kind}</span>
       </div>`;
     if (coverUrl) {
-      // Keep data-preview-id so a failed poster can fall back to PDF page 1.
-      return `<div class="jh-tall-cover is-page" data-cover-ready="1" data-preview-id="${S().esc(
+      // Do not mark ready until img load succeeds — otherwise empty dark box.
+      return `<div class="jh-tall-cover" data-preview-id="${S().esc(
         id
       )}" aria-hidden="true">
-        <img class="jh-tall-thumb jh-tall-img" data-jh-cover-img src="${S().esc(
+        <img class="jh-tall-img" data-jh-cover-img src="${S().esc(
           coverUrl
-        )}" alt="" loading="lazy" />
+        )}" alt="" loading="lazy" decoding="async" />
         <canvas class="jh-tall-thumb" hidden></canvas>
-        ${fallbackBlock.replace(
-          'class="jh-tall-fallback"',
-          'class="jh-tall-fallback" hidden'
-        )}
+        ${fallbackBlock}
       </div>`;
     }
     const sampleUrl = absMedia(p.sample_url || "");
@@ -1583,7 +1610,7 @@
   async function paintCoverPageOne(coverEl) {
     if (!coverEl || coverEl.dataset.coverReady === "1") return;
     const id = coverEl.getAttribute("data-preview-id");
-    const canvas = coverEl.querySelector(".jh-tall-thumb");
+    const canvas = coverEl.querySelector("canvas.jh-tall-thumb");
     const fallback = coverEl.querySelector(".jh-tall-fallback");
     const sample = coverEl.querySelector(".jh-tall-sample");
     if (!id || !canvas) return;
@@ -1593,12 +1620,15 @@
       const base = page.getViewport({ scale: 1 });
       const box = coverEl.getBoundingClientRect();
       const targetW = Math.max(220, box.width || 280);
-      const scale = Math.min(2.4, (targetW * 2) / base.width);
+      const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      const scale = Math.min(2.4, (targetW * dpr) / base.width);
       const vp = page.getViewport({ scale });
       canvas.width = Math.floor(vp.width);
       canvas.height = Math.floor(vp.height);
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
       await page.render({
-        canvasContext: canvas.getContext("2d"),
+        canvasContext: canvas.getContext("2d", { alpha: false }),
         viewport: vp,
       }).promise;
       canvas.hidden = false;
@@ -1611,6 +1641,8 @@
         sample.hidden = false;
         if (fallback) fallback.hidden = true;
         coverEl.dataset.coverReady = "1";
+      } else if (fallback) {
+        fallback.hidden = false;
       }
     }
   }
@@ -1619,7 +1651,17 @@
     root.querySelectorAll("img[data-jh-cover-img]").forEach((img) => {
       if (img.dataset.jhCoverBound === "1") return;
       img.dataset.jhCoverBound = "1";
-      img.addEventListener("error", () => {
+      const markOk = () => {
+        const cover = img.closest(".jh-tall-cover");
+        if (!cover) return;
+        cover.dataset.coverReady = "1";
+        cover.classList.add("is-page");
+        const fb = cover.querySelector(".jh-tall-fallback");
+        if (fb) fb.hidden = true;
+        const canvas = cover.querySelector("canvas.jh-tall-thumb");
+        if (canvas) canvas.hidden = true;
+      };
+      const markFail = () => {
         const cover = img.closest(".jh-tall-cover");
         if (!cover) return;
         img.remove();
@@ -1629,14 +1671,22 @@
         const fb = cover.querySelector(".jh-tall-fallback");
         if (fb) fb.hidden = false;
         paintCoverPageOne(cover);
-      });
+      };
+      img.addEventListener("load", markOk);
+      img.addEventListener("error", markFail);
+      if (img.complete && img.naturalWidth > 0) markOk();
+      else if (img.complete) markFail();
     });
     const covers = root.querySelectorAll(
       ".jh-tall-cover[data-preview-id]:not([data-cover-ready='1'])"
     );
     if (!covers.length) return;
+    const needsPdf = Array.from(covers).filter(
+      (el) => !el.querySelector("img[data-jh-cover-img]")
+    );
+    if (!needsPdf.length) return;
     if (!("IntersectionObserver" in window)) {
-      covers.forEach((el) => paintCoverPageOne(el));
+      needsPdf.forEach((el) => paintCoverPageOne(el));
       return;
     }
     const io = new IntersectionObserver(
@@ -1650,7 +1700,7 @@
       },
       { rootMargin: "120px 0px", threshold: 0.05 }
     );
-    covers.forEach((el) => io.observe(el));
+    needsPdf.forEach((el) => io.observe(el));
   }
 
   function pamphletCreditLine(p) {
@@ -1671,19 +1721,31 @@
   }
 
   function cardHtml(p) {
+    const isPre =
+      !!p.is_preorder &&
+      (p.status === "preorder_listed" || p.store_cta === "preorder");
     const kind = p.content_kind === "handwritten" ? "دست‌نویس" : "تایپی";
     const major = p.major || p.field_of_study || "پیراپزشکی";
     const credit = pamphletCreditLine(p);
-    const pages = toFaDigits(p.pages_count || "—");
+    const pages = isPre
+      ? "پیش‌سفارش"
+      : toFaDigits(p.pages_count || "—");
     const free = Number(p.price_irt || 0) <= 0;
     const price = free
       ? '<span class="jh-badge free">رایگان</span>'
       : `<span class="jh-badge">${money(p.price_irt)}</span>`;
-    const cta = free ? "دریافت" : "مشاهده";
-    return `<article class="jh-card jh-card-tall span-4">
+    const cta = isPre ? "پیش‌سفارش" : free ? "دریافت" : "مشاهده";
+    const preBadge = isPre
+      ? `<span class="jh-badge-preorder">پیش‌سفارش · تحویل ${S().esc(
+          formatJalaliDateFa(p.preorder_deadline_at || p.exam_at)
+        )}</span>`
+      : "";
+    return `<article class="jh-card jh-card-tall span-4${
+      isPre ? " jh-card-preorder" : ""
+    }">
       <a class="jh-tall-media" href="item.html?id=${S().esc(p.id)}">
         ${pamphletCoverInner(p)}
-        <span class="jh-pages-badge">${pages} صفحه</span>
+        <span class="jh-pages-badge">${pages}</span>
       </a>
       <div class="jh-tall-body">
         <h3><a class="title-link" href="item.html?id=${S().esc(p.id)}">${S().esc(
@@ -1693,8 +1755,10 @@
       credit ? ` · ${S().esc(credit)}` : ""
     }</p>
         <div class="jh-product-foot">
-          ${goldenBadgeHtml(p)}${unitBadgeHtml(p)}${price}
-          <a class="jh-card-cta" href="item.html?id=${S().esc(p.id)}">${cta}</a>
+          ${preBadge}${goldenBadgeHtml(p)}${unitBadgeHtml(p)}${price}
+          <a class="jh-card-cta${isPre ? " jh-preorder-cta" : ""}" href="item.html?id=${S().esc(
+      p.id
+    )}">${cta}</a>
         </div>
       </div>
     </article>`;
@@ -2809,7 +2873,15 @@
           ? "رایگان"
           : `${money(priceNum)} · ${toFaDigits(unitsNeed)} واحدی`;
       // فقط خریدار واقعی حق دانلود/مطالعه دارد — نویسنده از پنل خودش مدیریت می‌کند
-      const purchased = !!p.purchase;
+      let purchased = !!p.purchase;
+      let awaitingDelivery = !!(
+        p.purchase?.awaiting_delivery ||
+        (p.purchase?.purchase_kind === "preorder" &&
+          p.purchase?.escrow_status === "held" &&
+          p.status !== "published")
+      );
+      const isPreorderListing =
+        p.status === "preorder_listed" || p.store_cta === "preorder";
       const isAuthor = !!p.is_author;
       const authorName = p.is_anonymous
         ? "ناشناس"
@@ -2967,7 +3039,11 @@
                 metaRes.data?.health_disclaimer || ""
               )}</p>
               <div class="jh-tags">${tags}</div>
-              <button type="button" class="jh-report-link" id="btn-report">گزارش تخلف یا خطا</button>
+              ${
+                purchased && !isAuthor
+                  ? `<button type="button" class="jh-report-link" id="btn-report">گزارش تخلف یا خطا</button>`
+                  : ""
+              }
             </div>
             <div class="jh-ptab" data-ptab-panel="topics" hidden>
               <ul class="jh-guide-list">
@@ -3000,8 +3076,8 @@
           </div>
 
           <aside class="jh-gama-aside">
-            <div class="jh-gama-thumb" id="jh-gama-thumb">
-              ${pamphletCoverInner(p)}
+            <div class="jh-gama-thumb jh-gama-thumb--grade" id="jh-gama-thumb">
+              ${qualityGradePosterHtml(p)}
             </div>
             <div class="jh-similar" id="jh-similar">
               <header class="jh-similar-head">
@@ -3064,9 +3140,6 @@
         );
         if (badge) heroHost.appendChild(badge);
       }
-      const thumbHost = $("#jh-gama-thumb");
-      if (thumbHost) hydrateCardCovers(thumbHost);
-
       const renderComments = (list) => {
         const host = $("#jh-comments-list");
         const count = $("#jh-comments-count");
@@ -3139,6 +3212,23 @@
         el.textContent = toFaDigits(n);
       };
       const renderPurchasedDock = () => {
+        if (awaitingDelivery || (purchased && isPreorderListing)) {
+          buy.innerHTML = `
+            <div class="jh-dock-actions">
+              <div class="jh-dl-cta jh-dl-cta--owned jh-preorder-cta" style="pointer-events:none">
+                <span class="jh-dl-owned-badge">پیش‌سفارش</span>
+                <span class="jh-dl-owned-main">
+                  <span class="jh-dl-label">در انتظار تحویل</span>
+                  <span class="jh-dl-owned-sub">موعد: ${S().esc(
+                    formatJalaliDateFa(
+                      p.preorder_deadline_at || p.exam_at || ""
+                    )
+                  )}</span>
+                </span>
+              </div>
+            </div>`;
+          return;
+        }
         buy.innerHTML = `
           <div class="jh-dock-actions">
             <button type="button" class="jh-dl-cta jh-dl-cta--owned" id="btn-dl">
@@ -3160,6 +3250,41 @@
       const renderBuyDock = () => {
         const canUnits = priceNum > 0 && walletUnits >= unitsNeed;
         const chargeHref = "account.html?tab=overview&buy=1";
+        const buyLabel = isPreorderListing ? "پیش‌سفارش" : "خرید";
+        if (isPreorderListing) {
+          const deadlineFa = formatJalaliDateFa(
+            p.preorder_deadline_at || p.exam_at || ""
+          );
+          buy.innerHTML = `
+            <div class="jh-dock-actions">
+              <button type="button" class="jh-dl-cta jh-preorder-cta" id="btn-buy${
+                canUnits ? "-units" : ""
+              }">
+                <span class="jh-dl-price">${S().esc(priceLabel)}</span>
+                <span class="jh-dl-label">${buyLabel}${
+                  canUnits ? " با واحد" : " با زرین‌پال"
+                }</span>
+                <span class="jh-dl-file" dir="ltr"><span class="jh-dl-file-ico">⏳</span><span>تحویل ${S().esc(
+                  deadlineFa
+                )}</span></span>
+              </button>
+              ${
+                canUnits
+                  ? `<button type="button" class="jh-btn secondary jh-buy-units" id="btn-buy">پیش‌سفارش نقدی · ${S().esc(
+                      priceLabel
+                    )}</button>`
+                  : `<a class="jh-btn secondary jh-buy-units-link" href="${chargeHref}">شارژ واحد برای پیش‌سفارش</a>`
+              }
+            </div>
+            <p class="jh-note" style="margin-top:.5rem">مبلغ تا تأیید فایل نزد بلوک می‌ماند. پیش‌نمایش کامل PDF قبل از تحویل نیست.</p>`;
+          if (canUnits) {
+            $("#btn-buy-units")?.addEventListener("click", () => doBuy("units"));
+            $("#btn-buy")?.addEventListener("click", () => doBuy("zarinpal"));
+          } else {
+            $("#btn-buy")?.addEventListener("click", () => doBuy("zarinpal"));
+          }
+          return;
+        }
         if (priceNum <= 0) {
           buy.innerHTML = `
             <div class="jh-dock-actions">
@@ -3259,13 +3384,26 @@
               }),
             }
           );
-          if (pay.data?.already_owned || pay.data?.free || pay.data?.paid_with_units) {
+          if (
+            pay.data?.already_owned ||
+            pay.data?.free ||
+            pay.data?.paid_with_units ||
+            pay.data?.awaiting_delivery ||
+            pay.data?.dev
+          ) {
             if (pay.data?.wallet_units != null) {
               walletUnits = Number(pay.data.wallet_units) || 0;
               paintWalletChip({
                 wallet_balance_irt: sess.wallet_balance_irt,
                 wallet_units: walletUnits,
               });
+            }
+            if (pay.data?.awaiting_delivery || isPreorderListing) {
+              purchased = true;
+              awaitingDelivery = true;
+              msg(err, "پیش‌سفارش ثبت شد؛ تا تحویل فایل صبر کن", true);
+              renderPurchasedDock();
+              return;
             }
             renderPurchasedDock();
             await doDownload();
@@ -3496,6 +3634,9 @@
         };
         $("#btn-report-send", sheet).onclick = async () => {
           if (!selected) return;
+          if (!purchased || isAuthor) {
+            return msg(err, "فقط خریداران این جزوه می‌توانند گزارش ثبت کنند");
+          }
           const sendBtn = $("#btn-report-send", sheet);
           if (sendBtn) sendBtn.disabled = true;
           const details = ($("#jh-report-details", sheet)?.value || "").trim();
@@ -3507,6 +3648,7 @@
                 body: JSON.stringify({
                   reason: selected,
                   details: details.slice(0, 500),
+                  purchase_id: p.purchase?.id || undefined,
                 }),
               }
             );
@@ -3526,6 +3668,9 @@
         sync();
       };
       $("#btn-report")?.addEventListener("click", async () => {
+        if (!purchased || isAuthor) {
+          return msg(err, "فقط خریداران این جزوه می‌توانند گزارش ثبت کنند");
+        }
         if (!(await ensureSession()))
           return (location.href = `login.html?next=${encodeURIComponent(
             `item.html?id=${id}`
@@ -3623,7 +3768,7 @@
       const types = meta.data?.taxonomy?.content_type_table || [];
       let learn = {};
       try {
-        const local = await fetch("guide/learn-curriculum.json?v=7");
+        const local = await fetch("guide/learn-curriculum.json?v=9");
         if (local.ok) learn = await local.json();
       } catch (_) {}
       if (!learn?.sections?.length) {
@@ -3672,15 +3817,87 @@
         return "";
       };
 
-      const fig = () => "";
+      const fig = (bOrFig) => {
+        const items = [];
+        if (!bOrFig) return "";
+        if (typeof bOrFig === "string") {
+          items.push({ src: bOrFig });
+        } else if (Array.isArray(bOrFig)) {
+          bOrFig.forEach((f) => {
+            if (!f) return;
+            if (typeof f === "string") items.push({ src: f });
+            else items.push(f);
+          });
+        } else {
+          if (bOrFig.fig) {
+            if (typeof bOrFig.fig === "string") items.push({ src: bOrFig.fig });
+            else items.push(bOrFig.fig);
+          }
+          if (Array.isArray(bOrFig.figures)) {
+            bOrFig.figures.forEach((f) => {
+              if (!f) return;
+              if (typeof f === "string") items.push({ src: f });
+              else items.push(f);
+            });
+          }
+        }
+        return items
+          .map((f) => {
+            const rawSrc = String(f.src || "").trim();
+            if (!rawSrc) return "";
+            const src =
+              /^https?:\/\//i.test(rawSrc) ||
+              rawSrc.startsWith("/") ||
+              rawSrc.startsWith("guide/")
+                ? rawSrc
+                : `guide/learn/${rawSrc}`;
+            const caption = String(f.caption || "").trim();
+            const alt = String(f.alt || caption || "تصویر راهنما").trim();
+            return `<figure class="jh-learn-fig">
+                <img src="${S().esc(src)}" alt="${S().esc(
+              alt
+            )}" loading="lazy" decoding="async" />
+                ${
+                  caption
+                    ? `<figcaption>${S().esc(caption)}</figcaption>`
+                    : ""
+                }
+              </figure>`;
+          })
+          .join("");
+      };
+      const stepText = (s) => {
+        if (s == null) return "";
+        if (typeof s === "string" || typeof s === "number") return String(s);
+        if (typeof s === "object") {
+          const t = s.text ?? s.step ?? s.label ?? s.title ?? "";
+          if (typeof t === "string" || typeof t === "number") return String(t);
+        }
+        return "";
+      };
       const renderBlocks = (sec) =>
         (sec.blocks || [])
           .map((b) => {
             const steps = (b.steps || [])
-              .map((s, i) => `<li>${toFaDigits(i + 1)}. ${S().esc(s)}</li>`)
+              .map((s, i) => {
+                const text = stepText(s).trim();
+                const stepFigs =
+                  s && typeof s === "object"
+                    ? fig(
+                        s.fig
+                          ? { fig: s.fig, figures: s.figures }
+                          : { figures: s.figures || [] }
+                      )
+                    : "";
+                return `<li>${toFaDigits(i + 1)}. ${S().esc(text)}${
+                  stepFigs
+                    ? `<div class="jh-learn-step-figs">${stepFigs}</div>`
+                    : ""
+                }</li>`;
+              })
               .join("");
             const bullets = (b.bullets || [])
-              .map((x) => `<li>${S().esc(x)}</li>`)
+              .map((x) => `<li>${S().esc(stepText(x).trim())}</li>`)
               .join("");
             const examples = (b.examples || [])
               .map((ex) => {
@@ -4423,6 +4640,71 @@
     return { jy, jm, jd };
   }
 
+  function jalaliToGregorian(jy, jm, jd) {
+    const jy2 = jy - (jy >= 0 ? 979 : 978);
+    const days =
+      365 * jy2 +
+      Math.floor(jy2 / 33) * 8 +
+      Math.floor(((jy2 % 33) + 3) / 4) +
+      78 +
+      jd +
+      (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186);
+    let gy = 1600 + 400 * Math.floor(days / 146097);
+    let rem = days % 146097;
+    let leap = true;
+    if (rem >= 36525) {
+      rem -= 1;
+      gy += 100 * Math.floor(rem / 36524);
+      rem %= 36524;
+      if (rem >= 365) rem += 1;
+      else leap = false;
+    }
+    gy += 4 * Math.floor(rem / 1461);
+    rem %= 1461;
+    if (rem >= 366) {
+      leap = false;
+      rem -= 1;
+      gy += Math.floor(rem / 365);
+      rem %= 365;
+    }
+    const sal_a = [
+      0,
+      31,
+      leap || (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0 ? 29 : 28,
+      31,
+      30,
+      31,
+      30,
+      31,
+      31,
+      30,
+      31,
+      30,
+      31,
+    ];
+    let gm = 0;
+    for (gm = 1; gm <= 12 && rem >= sal_a[gm]; gm += 1) rem -= sal_a[gm];
+    return { gy, gm, gd: rem + 1 };
+  }
+
+  function examAtIsoFromJalaliParts(jy, jm, jd, hour, minute) {
+    const g = jalaliToGregorian(+jy, +jm, +jd);
+    const local = new Date(g.gy, g.gm - 1, g.gd, +hour || 0, +minute || 0, 0);
+    if (Number.isNaN(local.getTime())) throw new Error("تاریخ آزمون نامعتبر است");
+    return local.toISOString();
+  }
+
+  function deadlineHintFromExamIso(iso) {
+    const t = Date.parse(iso);
+    if (!Number.isFinite(t)) return "";
+    const deadline = new Date(t - 10 * 24 * 60 * 60 * 1000);
+    const hh = String(deadline.getHours()).padStart(2, "0");
+    const mm = String(deadline.getMinutes()).padStart(2, "0");
+    return `موعد تحویل سالم: ${formatJalaliDateFa(
+      deadline.toISOString()
+    )} · ساعت ${toFaDigits(hh)}:${toFaDigits(mm)}`;
+  }
+
   /** ISO/date string → «۲۲ آبان ۱۴۰۴» (fa digits). */
   function formatJalaliDateFa(raw) {
     const s = String(raw || "").trim();
@@ -4894,8 +5176,178 @@
     enhanceCombos();
 
     let step = 1;
-    let currentId = new URLSearchParams(location.search).get("id") || "";
-    let uploaded = { pdf: null, docx: null, answer: null, consent: null, cover: null };
+    const submitParams = new URLSearchParams(location.search);
+    let currentId = submitParams.get("id") || "";
+    const isUpdateMode =
+      submitParams.get("mode") === "update" ||
+      submitParams.get("mode") === "edit";
+    const isFulfillMode = submitParams.get("mode") === "fulfill";
+    let uploaded = { zip: null, cover: null };
+    let zipFresh = false;
+    let forcePreorder = false;
+
+    const isPreorderChecked = () =>
+      forcePreorder || !!$("#is_preorder")?.checked || isFulfillMode;
+
+    if (isUpdateMode) {
+      document.title = "ویرایش / آپدیت جزوه | جزوه‌سرا";
+      const titleEl = $("#jh-submit-title");
+      if (titleEl) titleEl.textContent = "ویرایش / آپدیت جزوه";
+      const kick = $("#jh-submit-kicker");
+      if (kick) kick.textContent = "بهبود یا رفع اشکال · بررسی مجدد ادمین";
+      const hint = $("#jh-submit-update-hint");
+      if (hint) hint.hidden = false;
+      const submitBtn = $("#btn-submit");
+      if (submitBtn) submitBtn.textContent = "ارسال برای بررسی مجدد";
+      const step3 = document.querySelector('.jh-step[data-step-idx="3"] .jh-step-label');
+      if (step3) step3.textContent = "بررسی مجدد";
+    }
+    if (isFulfillMode) {
+      forcePreorder = true;
+      document.title = "تحویل پیش‌سفارش | جزوه‌سرا";
+      const titleEl = $("#jh-submit-title");
+      if (titleEl) titleEl.textContent = "تبدیل پیش‌سفارش به جزوه";
+      const kick = $("#jh-submit-kicker");
+      if (kick) kick.textContent = "آپلود ZIP و جلد · بررسی ادمین · آزادسازی خریداران";
+      const submitBtn = $("#btn-submit");
+      if (submitBtn) submitBtn.textContent = "ارسال فایل برای تأیید تحویل";
+      if ($("#is_preorder")) {
+        $("#is_preorder").checked = true;
+        $("#is_preorder").disabled = true;
+      }
+    }
+
+    const submitUrl = () => {
+      if (!currentId) return "submit.html";
+      if (isFulfillMode)
+        return `submit.html?id=${encodeURIComponent(currentId)}&mode=fulfill`;
+      return isUpdateMode
+        ? `submit.html?id=${encodeURIComponent(currentId)}&mode=update`
+        : `submit.html?id=${encodeURIComponent(currentId)}`;
+    };
+
+    const fillExamSelects = (iso) => {
+      const jyEl = $("#exam_jy");
+      const jmEl = $("#exam_jm");
+      const jdEl = $("#exam_jd");
+      const hhEl = $("#exam_hour");
+      const mmEl = $("#exam_minute");
+      if (!jyEl || !jmEl || !jdEl || !hhEl || !mmEl) return;
+      const today = todayJalali();
+      let sel = { jy: today.jy, jm: today.jm, jd: today.jd, h: 9, m: 0 };
+      if (iso) {
+        const d = new Date(iso);
+        if (!Number.isNaN(d.getTime())) {
+          const j = gregorianToJalali(
+            d.getFullYear(),
+            d.getMonth() + 1,
+            d.getDate()
+          );
+          sel = { jy: j.jy, jm: j.jm, jd: j.jd, h: d.getHours(), m: d.getMinutes() };
+        }
+      }
+      jyEl.innerHTML = "";
+      for (let y = today.jy; y <= today.jy + 3; y += 1) {
+        const o = document.createElement("option");
+        o.value = String(y);
+        o.textContent = toFaDigits(y);
+        jyEl.appendChild(o);
+      }
+      jmEl.innerHTML = "";
+      (JALALI_MONTHS || []).forEach((name, i) => {
+        const o = document.createElement("option");
+        o.value = String(i + 1);
+        o.textContent = name;
+        jmEl.appendChild(o);
+      });
+      const syncDays = () => {
+        const jy = Number(jyEl.value) || today.jy;
+        const jm = Number(jmEl.value) || 1;
+        const dim = jalaliDaysInMonth(jy, jm);
+        const cur = Number(jdEl.value) || sel.jd;
+        jdEl.innerHTML = "";
+        for (let d = 1; d <= dim; d += 1) {
+          const o = document.createElement("option");
+          o.value = String(d);
+          o.textContent = toFaDigits(d);
+          jdEl.appendChild(o);
+        }
+        jdEl.value = String(Math.min(cur, dim));
+        refreshCombo(jdEl);
+      };
+      hhEl.innerHTML = "";
+      for (let h = 0; h < 24; h += 1) {
+        const o = document.createElement("option");
+        o.value = String(h);
+        o.textContent = toFaDigits(String(h).padStart(2, "0"));
+        hhEl.appendChild(o);
+      }
+      mmEl.innerHTML = "";
+      [0, 15, 30, 45].forEach((m) => {
+        const o = document.createElement("option");
+        o.value = String(m);
+        o.textContent = toFaDigits(String(m).padStart(2, "0"));
+        mmEl.appendChild(o);
+      });
+      jyEl.value = String(sel.jy);
+      jmEl.value = String(sel.jm);
+      syncDays();
+      jdEl.value = String(Math.min(sel.jd, jalaliDaysInMonth(sel.jy, sel.jm)));
+      hhEl.value = String(sel.h);
+      const nearestM = [0, 15, 30, 45].reduce((a, b) =>
+        Math.abs(b - sel.m) < Math.abs(a - sel.m) ? b : a
+      );
+      mmEl.value = String(nearestM);
+      ["exam_jy", "exam_jm", "exam_jd", "exam_hour", "exam_minute"].forEach((id) =>
+        refreshCombo($(`#${id}`))
+      );
+      jyEl.onchange = () => {
+        syncDays();
+        syncPreorderDeadlineHint();
+      };
+      jmEl.onchange = () => {
+        syncDays();
+        syncPreorderDeadlineHint();
+      };
+      jdEl.onchange = syncPreorderDeadlineHint;
+      hhEl.onchange = syncPreorderDeadlineHint;
+      mmEl.onchange = syncPreorderDeadlineHint;
+      syncPreorderDeadlineHint();
+    };
+
+    const syncPreorderDeadlineHint = () => {
+      const hint = $("#jh-preorder-deadline-hint");
+      if (!hint) return;
+      try {
+        const iso = examAtIsoFromJalaliParts(
+          $("#exam_jy")?.value,
+          $("#exam_jm")?.value,
+          $("#exam_jd")?.value,
+          $("#exam_hour")?.value,
+          $("#exam_minute")?.value
+        );
+        hint.textContent = deadlineHintFromExamIso(iso);
+      } catch (_) {
+        hint.textContent = "موعد تحویل پس از انتخاب تاریخ نمایش داده می‌شود.";
+      }
+    };
+
+    const syncPreorderUi = () => {
+      const pre = isPreorderChecked() && !isFulfillMode;
+      const uploadBlock = $("#jh-upload-block");
+      const skipNote = $("#jh-preorder-skip-note");
+      const examBox = $("#jh-preorder-exam");
+      const step2label = document.querySelector(
+        '.jh-step[data-step-idx="2"] .jh-step-label'
+      );
+      if (uploadBlock) uploadBlock.hidden = pre;
+      if (skipNote) skipNote.hidden = !pre;
+      if (examBox) examBox.hidden = !pre;
+      if (step2label) step2label.textContent = pre ? "متن" : "فایل‌ها";
+      if (pre && !$("#exam_jy")?.options?.length) fillExamSelects();
+      syncSubmitEnabled();
+    };
+    $("#is_preorder")?.addEventListener("change", syncPreorderUi);
 
     const showStep = (n) => {
       step = n;
@@ -4907,11 +5359,11 @@
         s.classList.toggle("on", i === n);
         s.classList.toggle("done", i < n);
       });
-      if (n === 3 && uploaded.pdf) {
+      if (n === 3 && uploaded.zip) {
         renderUploadCard($("#jh-upload-summary"), {
           ok: true,
-          name: uploaded.pdf.name,
-          size: uploaded.pdf.size,
+          name: uploaded.zip.name,
+          size: uploaded.zip.size,
           onChange: () => showStep(2),
         });
       }
@@ -4921,11 +5373,18 @@
     const syncSubmitEnabled = () => {
       const btn = $("#btn-submit");
       if (!btn) return;
-      btn.disabled = !($("#rights")?.checked && $("#health")?.checked);
+      const base = !!$("#rights")?.checked && !!$("#health")?.checked;
+      const preOk =
+        !isPreorderChecked() ||
+        isFulfillMode ||
+        !!$("#preorder_commitment")?.checked;
+      btn.disabled = !(base && preOk);
     };
     $("#rights")?.addEventListener("change", syncSubmitEnabled);
     $("#health")?.addEventListener("change", syncSubmitEnabled);
+    $("#preorder_commitment")?.addEventListener("change", syncSubmitEnabled);
     syncSubmitEnabled();
+    syncPreorderUi();
 
     const contentBlurb = () => ($("#outline_text")?.value || "").trim();
 
@@ -4968,6 +5427,24 @@
         author_rights_accepted: !!$("#rights")?.checked,
         health_disclaimer_accepted: !!$("#health")?.checked,
         is_anonymous: !!$("#is_anonymous")?.checked,
+        is_preorder: isPreorderChecked(),
+        exam_at:
+          isPreorderChecked() && !isFulfillMode
+            ? (() => {
+                try {
+                  return examAtIsoFromJalaliParts(
+                    $("#exam_jy")?.value,
+                    $("#exam_jm")?.value,
+                    $("#exam_jd")?.value,
+                    $("#exam_hour")?.value,
+                    $("#exam_minute")?.value
+                  );
+                } catch (_) {
+                  return null;
+                }
+              })()
+            : null,
+        preorder_commitment_accepted: !!$("#preorder_commitment")?.checked,
       };
     };
 
@@ -5032,11 +5509,7 @@
           body: JSON.stringify(body),
         });
         currentId = res.data.id;
-        history.replaceState(
-          {},
-          "",
-          `submit.html?id=${encodeURIComponent(currentId)}`
-        );
+        history.replaceState({}, "", submitUrl());
       }
       return res.data;
     };
@@ -5268,27 +5741,15 @@
       });
     };
 
-    const pdfUi = Object.assign(slotUi("pdf", "file_pdf"), {
-      role: "original",
-      bucket: "pdf",
-    });
-    const docxUi = Object.assign(slotUi("docx", "file_docx"), {
-      role: "editable",
-      bucket: "docx",
-    });
-    const answerUi = Object.assign(slotUi("answer", "file_answer"), {
-      role: "answer",
-      bucket: "answer",
-    });
-    const consentUi = Object.assign(slotUi("consent", "file_consent"), {
-      role: "consent",
-      bucket: "consent",
+    const zipUi = Object.assign(slotUi("zip", "file_zip"), {
+      role: "bundle",
+      bucket: "zip",
     });
     const coverUi = Object.assign(slotUi("cover", "file_cover"), {
       role: "cover",
       bucket: "cover",
     });
-    [coverUi, pdfUi, docxUi, answerUi, consentUi].forEach(wireSlot);
+    [coverUi, zipUi].forEach(wireSlot);
 
     const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
@@ -5315,6 +5776,7 @@
         const done = await uploadOne(file, ui.role, ui, token);
         if (ui._token !== token || !done) return null;
         uploaded[ui.bucket] = done;
+        if (ui.bucket === "zip") zipFresh = true;
         return done;
       })().catch((e) => {
         if (ui._token === token && !isUploadAborted(e)) {
@@ -5387,87 +5849,12 @@
       }
     };
 
-    const renderAttachList = (atts = []) => {
-      const host = $("#jh-attach-list");
-      if (!host) return;
-      host.innerHTML = atts
-        .map(
-          (a) => `<div class="jh-attach-row" data-att="${S().esc(a.id)}">
-          <strong>${S().esc(a.title || a.file_name || "پیوست")}</strong>
-          <span class="jh-meta">${S().esc(a.role)} · ${formatBytes(
-            a.file_size_bytes
-          )}</span>
-          <span></span>
-          <button type="button" class="jh-btn secondary" data-att-del="${S().esc(
-            a.id
-          )}">حذف</button>
-        </div>`
-        )
-        .join("");
-      host.querySelectorAll("[data-att-del]").forEach((btn) =>
-        btn.addEventListener("click", async () => {
-          if (!currentId) return;
-          try {
-            await S().api(
-              `/api/site/pamphlets/mine/${currentId}/attachments/${btn.dataset.attDel}`,
-              { method: "DELETE", body: "{}" }
-            );
-            const row = btn.closest("[data-att]");
-            row?.remove();
-          } catch (e) {
-            msg(err, e.message || "حذف ناموفق");
-          }
-        })
-      );
-    };
-
-    $("#btn-add-attach")?.addEventListener("click", () => {
-      const host = $("#jh-attach-list");
-      if (!host) return;
-      const row = document.createElement("div");
-      row.className = "jh-attach-row";
-      row.innerHTML = `
-        <select data-att-role>
-          <option value="video_solution">حل ویدیویی</option>
-          <option value="audio">فایل صوتی</option>
-          <option value="extra">فایل اضافه</option>
-        </select>
-        <input type="file" data-att-file />
-        <button type="button" class="jh-btn" data-att-upload>آپلود</button>
-        <button type="button" class="jh-btn secondary" data-att-cancel>×</button>`;
-      host.appendChild(row);
-      row.querySelector("[data-att-cancel]")?.addEventListener("click", () =>
-        row.remove()
-      );
-      row.querySelector("[data-att-upload]")?.addEventListener("click", async () => {
-        if (!currentId) return msg(err, "اول مشخصات را ذخیره کن");
-        const file = row.querySelector("[data-att-file]")?.files?.[0];
-        const role = row.querySelector("[data-att-role]")?.value || "extra";
-        if (!file) return msg(err, "فایل را انتخاب کن");
-        if (file.size > 100 * 1024 * 1024)
-          return msg(err, "حداکثر حجم هر فایل ۱۰۰ مگابایت است");
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("role", role);
-        fd.append("title", file.name);
-        try {
-          const res = await S().apiForm(
-            `/api/site/pamphlets/mine/${currentId}/attachments`,
-            fd
-          );
-          renderAttachList(res.data?.attachments || []);
-          msg(err, "پیوست اضافه شد", true);
-        } catch (e) {
-          msg(err, e.message || "آپلود پیوست ناموفق");
-        }
-      });
-    });
-
     $("#btn-next-1")?.addEventListener("click", async () => {
       try {
         await saveMeta();
         msg(err, "ذخیره شد", true);
         refreshSuggest();
+        syncPreorderUi();
         showStep(2);
       } catch (e) {
         msg(err, e.message || "خطا");
@@ -5483,6 +5870,14 @@
         validateStep2(body);
         await saveMeta();
         if (!currentId) return msg(err, "پرونده ساخته نشد");
+        const preListing = isPreorderChecked() && !isFulfillMode;
+        if (preListing) {
+          fillExamSelects(body.exam_at || null);
+          msg(err, "متن ذخیره شد", true);
+          showStep(3);
+          syncPreorderUi();
+          return;
+        }
         const ensureUploaded = async (ui) => {
           if (ui._inflight) {
             try {
@@ -5494,19 +5889,24 @@
           if (!file) return;
           uploaded[ui.bucket] = await uploadOne(file, ui.role, ui);
         };
-        const pdf = $("#file_pdf")?.files?.[0];
-        if (!pdf && !uploaded.pdf)
-          return msg(err, "فایل PDF جزوه را انتخاب کن");
-        if (pdfUi.slot?.classList.contains("is-uploading") || pdfUi.slot?.classList.contains("is-err")) {
-          /* wait or retry below */
+        const zip = $("#file_zip")?.files?.[0];
+        if (isUpdateMode || isFulfillMode) {
+          if (!zip && !zipFresh)
+            return msg(
+              err,
+              isFulfillMode
+                ? "برای تحویل پیش‌سفارش باید بسته ZIP را آپلود کنی"
+                : "برای آپدیت باید بسته ZIP جدید انتخاب کنی"
+            );
+        } else if (!zip && !uploaded.zip) {
+          return msg(err, "بسته ZIP جزوه را انتخاب کن");
         }
         await ensureUploaded(coverUi);
         if (!uploaded.cover) return msg(err, "عکس روی جلد را آپلود کن");
-        await ensureUploaded(pdfUi);
-        if (!uploaded.pdf) return msg(err, "فایل PDF هنوز آپلود نشده");
-        await ensureUploaded(consentUi);
-        await ensureUploaded(docxUi);
-        await ensureUploaded(answerUi);
+        await ensureUploaded(zipUi);
+        if (!uploaded.zip) return msg(err, "بسته ZIP هنوز آپلود نشده");
+        if ((isUpdateMode || isFulfillMode) && !zipFresh)
+          return msg(err, "باید بسته ZIP جدید آپلود کنی");
         msg(err, "فایل‌ها آماده شد", true);
         showStep(3);
       } catch (e) {
@@ -5519,114 +5919,177 @@
       if (!$("#rights")?.checked || !$("#health")?.checked) {
         return msg(err, "ابتدا تعهدات را بپذیر");
       }
+      if (isPreorderChecked() && !isFulfillMode) {
+        if (!$("#preorder_commitment")?.checked) {
+          return msg(err, "تعهد پیش‌سفارش را بپذیر");
+        }
+        try {
+          examAtIsoFromJalaliParts(
+            $("#exam_jy")?.value,
+            $("#exam_jm")?.value,
+            $("#exam_jd")?.value,
+            $("#exam_hour")?.value,
+            $("#exam_minute")?.value
+          );
+        } catch (e) {
+          return msg(err, e.message || "تاریخ آزمون را کامل کن");
+        }
+      }
+      if ((isUpdateMode || isFulfillMode) && !zipFresh) {
+        return msg(err, "برای ارسال باید بسته ZIP جدید آپلود کنی");
+      }
       try {
         await saveMeta();
         await S().api(`/api/site/pamphlets/mine/${currentId}/submit`, {
           method: "POST",
           body: "{}",
         });
-        msg(err, "برای بررسی ارسال شد", true);
+        msg(
+          err,
+          isFulfillMode
+            ? "فایل برای تأیید تحویل ارسال شد"
+            : isUpdateMode
+              ? "برای بررسی مجدد ارسال شد"
+              : isPreorderChecked()
+                ? "لیستینگ پیش‌سفارش برای بررسی ارسال شد"
+                : "برای بررسی ارسال شد",
+          true
+        );
         setTimeout(() => (location.href = "account.html?tab=mine"), 700);
       } catch (e) {
         msg(err, e.message || "ارسال ناموفق");
       }
     });
 
+    const applyPrefill = (p) => {
+      if (!p) return;
+      if ($("#title")) $("#title").value = p.title || "";
+      majorSel.value = p.major || p.field_of_study || "";
+      fillCourses();
+      $("#course_name").value = p.course_name || "";
+      refreshCombo($("#course_name"));
+      refreshCombo(majorSel);
+      if ($("#summary")) $("#summary").value = p.summary || "";
+      if ($("#outline_text")) {
+        const blurb =
+          (p.outline_text || "").trim() ||
+          (Array.isArray(p.topics) ? p.topics.join("\n") : "");
+        $("#outline_text").value = blurb;
+      }
+      if ($("#out_of_scope_text"))
+        $("#out_of_scope_text").value = p.out_of_scope_text || "";
+      if ($("#sources_text")) $("#sources_text").value = p.sources_text || "";
+      if ($("#content_kind")) $("#content_kind").value = p.content_kind || "typed";
+      if ($("#coverage")) {
+        const cov = p.coverage || "";
+        $("#coverage").value =
+          cov === "full" ? "final" : cov === "partial" ? "short" : cov;
+      }
+      if ($("#difficulty")) $("#difficulty").value = p.difficulty || "";
+      refreshCombo($("#content_kind"));
+      refreshCombo($("#coverage"));
+      refreshCombo($("#difficulty"));
+      if ($("#authors_text")) $("#authors_text").value = p.authors_text || "";
+      if ($("#is_anonymous")) $("#is_anonymous").checked = !!p.is_anonymous;
+      if ($("#is_preorder")) {
+        $("#is_preorder").checked = !!p.is_preorder || isFulfillMode;
+        if (p.status === "preorder_listed" || isFulfillMode) {
+          $("#is_preorder").disabled = true;
+          forcePreorder = true;
+        }
+      }
+      if (p.is_preorder && p.exam_at) fillExamSelects(p.exam_at);
+      if ($("#preorder_commitment") && p.preorder_commitment_accepted_at) {
+        $("#preorder_commitment").checked = true;
+      }
+      syncPreorderUi();
+      if ($("#professor_name"))
+        $("#professor_name").value = p.professor_name || "";
+      fillTermYearSelects(p.term_year || "");
+      if ($("#degree_level")) $("#degree_level").value = p.degree_level || "";
+      const price = Number(
+        p.proposed_price_irt != null ? p.proposed_price_irt : p.price_irt || 0
+      );
+      const units = unitCountOf(p);
+      if (unitHidden) unitHidden.value = String(units);
+      const radio = $(`input[name="unit_count"][value="${units}"]`);
+      if (radio) radio.checked = true;
+      if (priceHidden) priceHidden.value = String(price);
+      if (freeToggle) freeToggle.checked = price <= 0;
+      draftPagesCount = Math.max(0, Number(p.pages_count) || 0);
+      syncPriceUi();
+      if (p.price_locked) {
+        const block = $("#jh-price-block");
+        if (block) {
+          block.classList.add("is-locked");
+          const note = $("#jh-price-note");
+          if (note)
+            note.textContent =
+              "واحد و قیمت نهایی توسط داوری قفل شده و قابل ویرایش نیست.";
+        }
+        if (priceHidden) priceHidden.disabled = true;
+        if (freeToggle) freeToggle.disabled = true;
+        const disp = $("#price_irt_display");
+        if (disp) disp.disabled = true;
+      }
+      syncSummaryCount();
+      refreshSuggest();
+      if (p.cover_media_id) {
+        uploaded.cover = { name: "جلد فعلی (ذخیره‌شده)", size: 0 };
+        markStored(coverUi, "جلد فعلی ذخیره است");
+      }
+      if (p.author_rights_accepted_at && $("#rights")) {
+        $("#rights").checked = true;
+      }
+      if (p.health_disclaimer_accepted_at && $("#health")) {
+        $("#health").checked = true;
+      }
+      syncSubmitEnabled();
+      if (isUpdateMode) {
+        uploaded.zip = null;
+        zipFresh = false;
+        if (zipUi?.slot) {
+          zipUi.slot.classList.remove("is-done");
+          const hint = zipUi.slot.querySelector(".jh-upload-hint");
+          if (hint)
+            hint.textContent =
+              "برای آپدیت باید ZIP جدید آپلود کنی (فایل قبلی کافی نیست)";
+        }
+      } else if (p.original_media_id) {
+        uploaded.zip = {
+          name: "بسته ZIP قبلی (استخراج‌شده)",
+          size: p.file_size_bytes || 0,
+        };
+        markStored(zipUi, "بسته قبلی روی سرور");
+      }
+      const bar = $("#jh-case-bar");
+      if (bar && p.status) {
+        bar.hidden = false;
+        const label = p.status_label || STATUS_FA[p.status] || p.status;
+        const code = toFaDigits(p.content_code || "—");
+        const modeChip = isUpdateMode
+          ? `<span class="jh-case-mode">آپدیت</span>`
+          : "";
+        bar.innerHTML = `${modeChip}<span class="jh-case-status">${S().esc(
+          label
+        )}</span>
+          <span class="jh-case-code">کد ${S().esc(code)}</span>`;
+      }
+    };
+
     if (currentId) {
       try {
-        const all = await S().api("/api/site/pamphlets/mine/list");
-        const p = (all.data || []).find((x) => x.id === currentId);
-        if (p) {
-          if ($("#title")) $("#title").value = p.title || "";
-          majorSel.value = p.major || p.field_of_study || "";
-          fillCourses();
-          $("#course_name").value = p.course_name || "";
-          refreshCombo($("#course_name"));
-          refreshCombo(majorSel);
-          if ($("#summary")) $("#summary").value = p.summary || "";
-          if ($("#outline_text")) {
-            const blurb =
-              (p.outline_text || "").trim() ||
-              (Array.isArray(p.topics) ? p.topics.join("\n") : "");
-            $("#outline_text").value = blurb;
-          }
-          if ($("#out_of_scope_text"))
-            $("#out_of_scope_text").value = p.out_of_scope_text || "";
-          if ($("#sources_text")) $("#sources_text").value = p.sources_text || "";
-          if ($("#content_kind")) $("#content_kind").value = p.content_kind || "typed";
-          if ($("#coverage")) {
-            const cov = p.coverage || "";
-            // Map legacy values into the new coverage set
-            $("#coverage").value =
-              cov === "full" ? "final" : cov === "partial" ? "short" : cov;
-          }
-          if ($("#difficulty")) $("#difficulty").value = p.difficulty || "";
-          refreshCombo($("#content_kind"));
-          refreshCombo($("#coverage"));
-          refreshCombo($("#difficulty"));
-          if ($("#authors_text")) $("#authors_text").value = p.authors_text || "";
-          if ($("#is_anonymous")) $("#is_anonymous").checked = !!p.is_anonymous;
-          if ($("#professor_name"))
-            $("#professor_name").value = p.professor_name || "";
-          fillTermYearSelects(p.term_year || "");
-          if ($("#degree_level")) $("#degree_level").value = p.degree_level || "";
-          const price = Number(
-            p.proposed_price_irt != null ? p.proposed_price_irt : p.price_irt || 0
+        let p = null;
+        try {
+          const one = await S().api(
+            `/api/site/pamphlets/mine/${encodeURIComponent(currentId)}`
           );
-          const units = unitCountOf(p);
-          if (unitHidden) unitHidden.value = String(units);
-          const radio = $(`input[name="unit_count"][value="${units}"]`);
-          if (radio) radio.checked = true;
-          if (priceHidden) priceHidden.value = String(price);
-          if (freeToggle) freeToggle.checked = price <= 0;
-          draftPagesCount = Math.max(0, Number(p.pages_count) || 0);
-          syncPriceUi();
-          if (p.price_locked) {
-            const block = $("#jh-price-block");
-            if (block) {
-              block.classList.add("is-locked");
-              const note = $("#jh-price-note");
-              if (note)
-                note.textContent =
-                  "واحد و قیمت نهایی توسط داوری قفل شده و قابل ویرایش نیست.";
-            }
-            if (priceHidden) priceHidden.disabled = true;
-            if (freeToggle) freeToggle.disabled = true;
-            const disp = $("#price_irt_display");
-            if (disp) disp.disabled = true;
-          }
-          syncSummaryCount();
-          refreshSuggest();
-          if (p.cover_media_id) {
-            uploaded.cover = { name: "جلد قبلی", size: 0 };
-            markStored(coverUi, "جلد قبلی");
-          }
-          if (p.original_media_id) {
-            uploaded.pdf = { name: "فایل PDF قبلی", size: p.file_size_bytes || 0 };
-            markStored(pdfUi, "فایل PDF قبلی");
-          }
-          if (p.editable_media_id) {
-            uploaded.docx = { name: "Word قبلی", size: 0 };
-            markStored(docxUi, "فایل Word قبلی");
-          }
-          if (p.answer_media_id) {
-            uploaded.answer = { name: "پاسخنامه قبلی", size: 0 };
-            markStored(answerUi, "پاسخنامه قبلی");
-          }
-          if (p.consent_media_id) {
-            uploaded.consent = { name: "برگه رضایت قبلی", size: 0 };
-            markStored(consentUi, "برگه رضایت قبلی");
-          }
-          renderAttachList(p.attachments || []);
-          const bar = $("#jh-case-bar");
-          if (bar && p.status) {
-            bar.hidden = false;
-            const label = p.status_label || STATUS_FA[p.status] || p.status;
-            const code = toFaDigits(p.content_code || "—");
-            bar.innerHTML = `<span class="jh-case-status">${S().esc(label)}</span>
-              <span class="jh-case-code">کد ${S().esc(code)}</span>`;
-          }
+          p = one.data || null;
+        } catch (_) {
+          const all = await S().api("/api/site/pamphlets/mine/list");
+          p = (all.data || []).find((x) => x.id === currentId) || null;
         }
+        applyPrefill(p);
       } catch (_) {}
     }
   }
@@ -6631,8 +7094,33 @@
         const res = await S().api("/api/site/pamphlets/library/me");
         const box = $("#panel-library");
         const items = res.data || [];
+        const libCard = (p) => {
+          if (p.awaiting_delivery) {
+            return `<article class="jh-card jh-card-tall span-4 jh-card-preorder jh-lib-awaiting">
+              <a class="jh-tall-media" href="item.html?id=${S().esc(p.id)}">
+                ${pamphletCoverInner(p)}
+                <span class="jh-pages-badge">در انتظار</span>
+              </a>
+              <div class="jh-tall-body">
+                <h3><a class="title-link" href="item.html?id=${S().esc(
+                  p.id
+                )}">${S().esc(p.title)}</a></h3>
+                <p class="jh-meta">پیش‌سفارش ثبت شد · تحویل تا ${S().esc(
+                  formatJalaliDateFa(p.preorder_deadline_at || p.exam_at)
+                )}</p>
+                <div class="jh-product-foot">
+                  <span class="jh-badge-preorder">در انتظار تحویل</span>
+                  <a class="jh-card-cta jh-preorder-cta" href="item.html?id=${S().esc(
+                    p.id
+                  )}">جزئیات</a>
+                </div>
+              </div>
+            </article>`;
+          }
+          return cardHtml(p);
+        };
         box.innerHTML = items.length
-          ? `<div class="jh-grid">${items.map(cardHtml).join("")}</div>`
+          ? `<div class="jh-grid">${items.map(libCard).join("")}</div>`
           : `<div class="jh-empty">
               <strong>هنوز جزوه‌ای به کتابخانه‌ات اضافه نکردی</strong>
               <p>جزوه‌های خریداری‌شده و جزوه‌های رایگانی که ذخیره می‌کنی، اینجا نمایش داده می‌شوند.</p>
@@ -6660,10 +7148,25 @@
         };
         const opsHtml = (p) => {
           let ops = "";
-          if (p.can_edit !== false) {
+          if (p.can_fulfill_preorder) {
+            ops += `<a class="jh-op jh-op-ok" href="submit.html?id=${S().esc(
+              p.id
+            )}&mode=fulfill" title="تبدیل به جزوه / آپلود فایل">⬆</a>`;
+          }
+          if (p.can_cancel_preorder) {
+            ops += `<button type="button" class="jh-op jh-op-danger" data-cancel-preorder="${S().esc(
+              p.id
+            )}" title="انصراف پیش‌سفارش">⊘</button>`;
+          }
+          if (p.can_edit && !p.can_fulfill_preorder) {
             ops += `<a class="jh-op" href="submit.html?id=${S().esc(
               p.id
             )}" title="ویرایش">✎</a>`;
+          }
+          if (p.can_update) {
+            ops += `<a class="jh-op jh-op-update" href="submit.html?id=${S().esc(
+              p.id
+            )}&mode=update" title="آپدیت جزوه">↻</a>`;
           }
           if (p.can_delete) {
             ops += `<button type="button" class="jh-op jh-op-danger" data-del="${S().esc(
@@ -6717,13 +7220,12 @@
               return textMatchesQuery(blob, qq);
             });
           }
-          const gradeRank = { A: 4, B: 3, C: 2, D: 1 };
           list.sort((a, b) => {
             let av;
             let bv;
             if (sortKey === "quality_grade") {
-              av = gradeRank[a.quality_grade] || 0;
-              bv = gradeRank[b.quality_grade] || 0;
+              av = QUALITY_GRADE_RANK[normalizeQualityGrade(a.quality_grade)] || 0;
+              bv = QUALITY_GRADE_RANK[normalizeQualityGrade(b.quality_grade)] || 0;
             } else if (sortKey === "downloads") {
               av = Number(a.downloads || a.sales_count || 0);
               bv = Number(b.downloads || b.sales_count || 0);
@@ -6770,7 +7272,9 @@
                   ${checklist ? `<ul class="jh-guide-list jh-mine-check">${checklist}</ul>` : ""}
                   <div class="jh-mine-orders" data-order-box="${S().esc(p.id)}" hidden></div>
                 </td>
-                <td class="jh-mine-num">${p.quality_grade ? S().esc(p.quality_grade) : "—"}</td>
+                <td class="jh-mine-num" title="${S().esc(
+                  qualityGradeLabel(p.quality_grade)
+                )}">${S().esc(normalizeQualityGrade(p.quality_grade))}</td>
                 <td class="jh-mine-num">${toFaDigits(p.downloads || p.sales_count || 0)}</td>
                 <td class="jh-mine-date">${faDate(p.updated_at || p.created_at)}</td>
                 <td class="jh-mine-status"><span class="${toneClass(p.status_tone)}">${S().esc(
@@ -7054,6 +7558,26 @@
                 setTimeout(() => location.reload(), 400);
               } catch (e) {
                 msg(err, e.message || "حذف ناموفق");
+              }
+            })
+          );
+          $$("[data-cancel-preorder]", box).forEach((btn) =>
+            btn.addEventListener("click", async () => {
+              if (
+                !confirm(
+                  "انصراف از پیش‌سفارش؟ همهٔ پیش‌پرداخت‌ها عودت می‌شود و اعتبارت نزد بلوک آسیب می‌بیند."
+                )
+              )
+                return;
+              try {
+                await S().api(
+                  `/api/site/pamphlets/mine/${btn.dataset.cancelPreorder}/cancel-preorder`,
+                  { method: "POST", body: "{}" }
+                );
+                msg(err, "پیش‌سفارش لغو و عودت شد", true);
+                setTimeout(() => location.reload(), 500);
+              } catch (e) {
+                msg(err, e.message || "انصراف ناموفق");
               }
             })
           );

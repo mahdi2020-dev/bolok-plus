@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -28,10 +28,10 @@
   <link rel="icon" href="../assets/bolok-logo.svg?v=59" type="image/svg+xml" />
   <link rel="stylesheet" href="../assets/fonts/vazirmatn-fd.css?v=1" />
   <link rel="stylesheet" href="../styles.css?v=80" />
-  <link rel="stylesheet" href="jomhehsara.css?v=140" />
+  <link rel="stylesheet" href="jomhehsara.css?v=146" />
   <script src="../site-api.js?v=29" defer></script>
   <script src="assets/vendor/lottie-player.js?v=2" defer></script>
-  <script src="jomhehsara.js?v=138" defer></script>
+  <script src="jomhehsara.js?v=146" defer></script>
 </head>
 <body class="jh-body" data-jh-page="index">
   <main class="jh-wrap">
@@ -308,13 +308,19 @@
 
     <section class="jh-way" aria-label="مسیر جزوه‌سرا">
       <div class="jh-way-shell">
+        <!-- مسیر: ۱ بالا → ۲ راست → ۳ پایین → ۴ چپ (ساعت‌گرد؛ فلش‌ها همین جهت) -->
         <svg class="jh-way-orbit" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <marker id="jh-way-ah" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="14" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M1 1.2 L10.5 6 L1 10.8 Z" fill="#111"/>
+            </marker>
+          </defs>
           <ellipse class="jh-way-orbit-ring" cx="320" cy="180" rx="236" ry="124"/>
-          <g class="jh-way-orbit-arrows" fill="#111">
-            <path transform="translate(487 87) rotate(42)" d="M0 -6.5 L13 0 L0 6.5 Z"/>
-            <path transform="translate(487 273) rotate(138)" d="M0 -6.5 L13 0 L0 6.5 Z"/>
-            <path transform="translate(153 273) rotate(222)" d="M0 -6.5 L13 0 L0 6.5 Z"/>
-            <path transform="translate(153 87) rotate(-42)" d="M0 -6.5 L13 0 L0 6.5 Z"/>
+          <g class="jh-way-orbit-arcs" fill="none" stroke="#111" stroke-width="0.01" marker-end="url(#jh-way-ah)">
+            <path d="M 372 62 A 236 124 0 0 1 540 140"/>
+            <path d="M 548 220 A 236 124 0 0 1 372 298"/>
+            <path d="M 268 298 A 236 124 0 0 1 100 220"/>
+            <path d="M 92 140 A 236 124 0 0 1 268 62"/>
           </g>
         </svg>
 
@@ -328,7 +334,7 @@
         <div class="jh-way-stage" id="jh-way-stage">
           <img
             class="jh-way-mascot"
-            src="assets/mascot-way-study.jpg?v=1"
+            src="assets/mascot-way-study-v2.jpg?v=2"
             alt="کاراکتر جزوه‌سرا در حال مطالعه"
             width="280"
             height="280"

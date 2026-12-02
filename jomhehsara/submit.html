@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -8,9 +8,9 @@
   <link rel="icon" href="../assets/bolok-logo.svg?v=59" type="image/svg+xml" />
   <link rel="stylesheet" href="../assets/fonts/vazirmatn-fd.css?v=1" />
   <link rel="stylesheet" href="../styles.css?v=80" />
-  <link rel="stylesheet" href="jomhehsara.css?v=140" />
+  <link rel="stylesheet" href="jomhehsara.css?v=146" />
   <script src="../site-api.js?v=29" defer></script>
-  <script src="jomhehsara.js?v=138" defer></script>
+  <script src="jomhehsara.js?v=146" defer></script>
 </head>
 <body class="jh-body jh-focus-body" data-jh-page="submit">
   <header class="jh-focus-bar">
@@ -22,8 +22,11 @@
   </header>
   <main class="jh-wrap jh-wrap--focus">
     <section class="jh-hero jh-hero--compact">
-      <h1>ثبت جزوه</h1>
-      <div class="jh-kicker">پایلوت دانشگاه علوم پزشکی شهید بهشتی</div>
+      <h1 id="jh-submit-title">ثبت جزوه</h1>
+      <div class="jh-kicker" id="jh-submit-kicker">پایلوت دانشگاه علوم پزشکی شهید بهشتی</div>
+      <p class="jh-note" id="jh-submit-update-hint" hidden>
+        بعد از ارسال، جزوه برای بررسی مجدد به ادمین می‌رود و تا تأیید دوباره در فروشگاه دیده نمی‌شود.
+      </p>
     </section>
 
     <div class="jh-rules-banner">
@@ -119,15 +122,26 @@
           <label>نویسنده / نویسندگان جزوه (فرد اصلی در ابتدا نوشته شود) *
             <input id="authors_text" placeholder="نام نویسندهٔ اصلی، سپس بقیه" required />
           </label>
-          <label class="jh-anon-card jh-span-2" id="jh-anon-card">
-            <input type="checkbox" id="is_anonymous" />
-            <span class="jh-anon-card-face">
-              <span class="jh-anon-card-kicker">حریم نمایش</span>
-              <strong>انتشار به‌عنوان ناشناس</strong>
-              <em>در فروشگاه و صفحهٔ جزوه برای خریدار فقط «ناشناس» دیده می‌شود. نام واقعی‌ات برای داوری و ادمین می‌ماند و فیلد نویسنده همچنان اجباری است.</em>
-              <span class="jh-anon-card-switch" aria-hidden="true"><i></i></span>
-            </span>
-          </label>
+          <div class="jh-opt-cards jh-span-2">
+            <label class="jh-anon-card" id="jh-anon-card">
+              <input type="checkbox" id="is_anonymous" />
+              <span class="jh-anon-card-face">
+                <span class="jh-anon-card-kicker">حریم نمایش</span>
+                <strong>انتشار به‌عنوان ناشناس</strong>
+                <em>در فروشگاه و صفحهٔ جزوه برای خریدار فقط «ناشناس» دیده می‌شود. نام واقعی‌ات برای داوری و ادمین می‌ماند و فیلد نویسنده همچنان اجباری است.</em>
+                <span class="jh-anon-card-switch" aria-hidden="true"><i></i></span>
+              </span>
+            </label>
+            <label class="jh-anon-card jh-preorder-card" id="jh-preorder-card">
+              <input type="checkbox" id="is_preorder" />
+              <span class="jh-anon-card-face">
+                <span class="jh-anon-card-kicker">قبل از آزمون</span>
+                <strong>پیش‌سفارش جزوه</strong>
+                <em>بدون آپلود ZIP الان لیست می‌شوی؛ خریداران پیش‌پرداخت می‌کنند و تا تحویل فایل نزد بلوک می‌ماند. موعد تحویل = ۱۰ روز قبل از آزمون.</em>
+                <span class="jh-anon-card-switch" aria-hidden="true"><i></i></span>
+              </span>
+            </label>
+          </div>
 
           <section class="jh-price-block is-free jh-span-2" id="jh-price-block">
             <div class="jh-price-head">
@@ -168,6 +182,10 @@
 
     <div class="jh-panel" data-step="2">
       <div class="jh-form jh-form--wide">
+        <div id="jh-preorder-skip-note" class="jh-preorder-banner" hidden>
+          <strong>حالت پیش‌سفارش</strong>
+          <p>آپلود ZIP و جلد بعد از تبدیل در «جزوه‌های من» انجام می‌شود. اینجا فقط عنوان و توضیحات را کامل کن.</p>
+        </div>
         <label>عنوان *
           <input id="title" required placeholder="یکی از عنوان‌های پیشنهادی را انتخاب یا ویرایش کن" />
         </label>
@@ -186,8 +204,11 @@
           <textarea id="sources_text" rows="5" required placeholder="هر منبعی که در نوشتن این جزوه از آن استفاده کرده‌ای را شفاف بنویس. اگر از ویس یا تدریس استادی کمک گرفته‌ای، نام استاد را بیاور. رفرنس مشخص (مثل فرهنگ معین) را دقیق ذکر کن. استفاده از جزوهٔ شخص دیگر حتماً باید گفته شود. مقاله، کتاب یا سایت علمی معتبر را هم کامل بنویس: عنوان، نویسنده و در صورت امکان سال یا نشانی."></textarea>
         </label>
 
+        <div id="jh-upload-block">
         <p class="jh-note jh-raster-note">
-          PDF باید <strong>عکس‌محور</strong> باشد (متن قابل کپی/جستجو نباشد). فایل تایپی با متن زنده در داوری رد می‌شود.
+          فقط <strong>یک فایل ZIP</strong> آپلود کن. داخل ZIP باید PDF <strong>عکس‌محور</strong> باشد (متن قابل کپی نباشد). تأیید استاد، پاسخنامه و پیوست‌ها را هم داخل همان ZIP بگذار.
+          آموزش گام‌به‌گام:
+          <a href="learn.html?hub=teach#raster-pdf">PDF24 و ساخت بسته ZIP</a>
         </p>
         <div class="jh-upload-slots">
           <div class="jh-upload-slot" id="slot-cover">
@@ -195,7 +216,7 @@
             <button type="button" class="jh-drop-idle" data-pick="file_cover">
               <span class="jh-drop-badge jh-drop-badge--cover">جلد</span>
               <strong>عکس روی جلد <span class="jh-req">*</span></strong>
-              <span>JPG/PNG/WebP · حداکثر ۸ مگابایت</span>
+              <span>JPG/PNG/WebP · حداکثر ۸ مگابایت · جدا از ZIP</span>
             </button>
             <div class="jh-drop-card" id="cover-card" hidden>
               <div class="jh-drop-head">
@@ -219,129 +240,35 @@
             </div>
             <div id="cover-status" class="jh-upload-status" hidden></div>
           </div>
-          <div class="jh-upload-slot" id="slot-pdf">
-            <input id="file_pdf" class="jh-file-input" type="file" accept=".pdf,application/pdf" />
-            <button type="button" class="jh-drop-idle" data-pick="file_pdf">
-              <span class="jh-drop-badge jh-drop-badge--pdf">PDF</span>
-              <strong>فایل PDF جزوه <span class="jh-req">*</span></strong>
-              <span>برای انتخاب ضربه بزن · حداکثر ۱۰۰ مگابایت</span>
+          <div class="jh-upload-slot" id="slot-zip">
+            <input id="file_zip" class="jh-file-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" />
+            <button type="button" class="jh-drop-idle" data-pick="file_zip">
+              <span class="jh-drop-badge jh-drop-badge--pdf">ZIP</span>
+              <strong>بسته ZIP جزوه <span class="jh-req">*</span></strong>
+              <span>PDF عکس‌محور + تأیید استاد/پیوست‌ها داخل ZIP · حداکثر ۱۰۰ مگابایت</span>
             </button>
-            <div class="jh-drop-card" id="pdf-card" hidden>
+            <div class="jh-drop-card" id="zip-card" hidden>
               <div class="jh-drop-head">
-                <div class="jh-page-preview" id="pdf-preview" hidden>
-                  <canvas id="pdf-canvas" aria-label="پیش‌نمایش صفحه اول"></canvas>
-                </div>
+                <div class="jh-page-preview jh-page-preview--doc" aria-hidden="true"><span>Z</span></div>
                 <div class="jh-drop-copy">
-                  <strong id="pdf-name"></strong>
-                  <span class="jh-meta" id="pdf-meta">انتخاب نشده</span>
+                  <strong id="zip-name"></strong>
+                  <span class="jh-meta" id="zip-meta">انتخاب نشده</span>
                 </div>
               </div>
-              <div class="jh-upload-progress" id="pdf-progress" hidden>
-                <div class="jh-upload-bar"><i id="pdf-bar"></i></div>
-                <span id="pdf-pct">۰٪</span>
+              <div class="jh-upload-progress" id="zip-progress" hidden>
+                <div class="jh-upload-bar"><i id="zip-bar"></i></div>
+                <span id="zip-pct">۰٪</span>
               </div>
-              <p class="jh-drop-state" id="pdf-state"></p>
+              <p class="jh-drop-state" id="zip-state"></p>
               <div class="jh-drop-actions">
-                <button type="button" class="jh-drop-change" data-pick="file_pdf">تغییر فایل</button>
+                <button type="button" class="jh-drop-change" data-pick="file_zip">تغییر فایل</button>
                 <button type="button" class="jh-drop-abort" data-jh-abort-upload>توقف بارگذاری</button>
               </div>
             </div>
-            <div id="pdf-status" class="jh-upload-status" hidden></div>
-          </div>
-          <div class="jh-upload-slot" id="slot-docx">
-            <input id="file_docx" class="jh-file-input" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
-            <button type="button" class="jh-drop-idle" data-pick="file_docx">
-              <span class="jh-drop-badge jh-drop-badge--doc">ورد</span>
-              <strong>فایل Word</strong>
-              <span>اختیاری · حداکثر ۱۰۰ مگابایت</span>
-            </button>
-            <div class="jh-drop-card" id="docx-card" hidden>
-              <div class="jh-drop-head">
-                <div class="jh-page-preview jh-page-preview--doc" aria-hidden="true"><span>W</span></div>
-                <div class="jh-drop-copy">
-                  <strong id="docx-name"></strong>
-                  <span class="jh-meta" id="docx-meta">اختیاری</span>
-                </div>
-              </div>
-              <div class="jh-upload-progress" id="docx-progress" hidden>
-                <div class="jh-upload-bar"><i id="docx-bar"></i></div>
-                <span id="docx-pct">۰٪</span>
-              </div>
-              <p class="jh-drop-state" id="docx-state"></p>
-              <div class="jh-drop-actions">
-                <button type="button" class="jh-drop-change" data-pick="file_docx">تغییر فایل</button>
-                <button type="button" class="jh-drop-abort" data-jh-abort-upload>توقف بارگذاری</button>
-              </div>
-            </div>
-            <div id="docx-status" class="jh-upload-status" hidden></div>
-          </div>
-          <div class="jh-upload-slot" id="slot-answer">
-            <input id="file_answer" class="jh-file-input" type="file" accept=".pdf,.docx,application/pdf" />
-            <button type="button" class="jh-drop-idle" data-pick="file_answer">
-              <span class="jh-drop-badge jh-drop-badge--ans">پاسخ</span>
-              <strong>پاسخنامه</strong>
-              <span>اختیاری · PDF یا Word · حداکثر ۱۰۰ مگابایت</span>
-            </button>
-            <div class="jh-drop-card" id="answer-card" hidden>
-              <div class="jh-drop-head">
-                <div class="jh-page-preview" id="answer-preview" hidden>
-                  <canvas id="answer-canvas" aria-label="پیش‌نمایش صفحه اول"></canvas>
-                  <span class="jh-doc-fallback" hidden>W</span>
-                </div>
-                <div class="jh-drop-copy">
-                  <strong id="answer-name"></strong>
-                  <span class="jh-meta" id="answer-meta">اختیاری</span>
-                </div>
-              </div>
-              <div class="jh-upload-progress" id="answer-progress" hidden>
-                <div class="jh-upload-bar"><i id="answer-bar"></i></div>
-                <span id="answer-pct">۰٪</span>
-              </div>
-              <p class="jh-drop-state" id="answer-state"></p>
-              <div class="jh-drop-actions">
-                <button type="button" class="jh-drop-change" data-pick="file_answer">تغییر فایل</button>
-                <button type="button" class="jh-drop-abort" data-jh-abort-upload>توقف بارگذاری</button>
-              </div>
-            </div>
-            <div id="answer-status" class="jh-upload-status" hidden></div>
+            <div id="zip-status" class="jh-upload-status" hidden></div>
           </div>
         </div>
-
-        <div class="jh-upload-slot" id="slot-consent">
-          <input id="file_consent" class="jh-file-input" type="file" accept=".pdf,application/pdf" />
-          <button type="button" class="jh-drop-idle" data-pick="file_consent">
-            <span class="jh-drop-badge jh-drop-badge--consent">رضایت</span>
-            <strong>برگه رضایت (اختیاری)</strong>
-            <span>برای نشان طلایی · PDF · حداکثر ۱۰۰ مگابایت</span>
-          </button>
-          <div class="jh-drop-card" id="consent-card" hidden>
-            <div class="jh-drop-head">
-              <div class="jh-page-preview" id="consent-preview" hidden>
-                <canvas id="consent-canvas" aria-label="پیش‌نمایش برگه رضایت"></canvas>
-              </div>
-              <div class="jh-drop-copy">
-                <strong id="consent-name"></strong>
-                <span class="jh-meta" id="consent-meta">انتخاب نشده</span>
-              </div>
-            </div>
-            <div class="jh-upload-progress" id="consent-progress" hidden>
-              <div class="jh-upload-bar"><i id="consent-bar"></i></div>
-              <span id="consent-pct">۰٪</span>
-            </div>
-            <p class="jh-drop-state" id="consent-state"></p>
-            <div class="jh-drop-actions">
-              <button type="button" class="jh-drop-change" data-pick="file_consent">تغییر فایل</button>
-              <button type="button" class="jh-drop-abort" data-jh-abort-upload>توقف بارگذاری</button>
-            </div>
-          </div>
-          <div id="consent-status" class="jh-upload-status" hidden></div>
         </div>
-
-        <fieldset class="jh-fieldset">
-          <legend>فایل‌های اضافه</legend>
-          <div id="jh-attach-list"></div>
-          <button type="button" class="jh-btn secondary" id="btn-add-attach">+ افزودن فایل اضافه</button>
-        </fieldset>
 
         <div class="jh-actions">
           <button class="jh-btn secondary" type="button" id="btn-back-2">قبلی</button>
@@ -353,6 +280,32 @@
     <div class="jh-panel" data-step="3">
       <div class="jh-form jh-form--wide">
         <div id="jh-upload-summary" class="jh-upload-status is-ok" hidden></div>
+        <section id="jh-preorder-exam" class="jh-preorder-exam" hidden>
+          <strong>تاریخ و ساعت دقیق آزمون *</strong>
+          <p class="jh-price-sub">موعد تحویل سالم = ۱۰ روز قبل از این زمان. دیرکرد تا ۵ روز قبل با جریمهٔ ۲۰٪ سهم درآمد؛ بعد از آن عودت کامل.</p>
+          <div class="jh-jalali-row jh-preorder-exam-row">
+            <label class="jh-jalali-part">سال
+              <select id="exam_jy" data-jh-combo required></select>
+            </label>
+            <label class="jh-jalali-part">ماه
+              <select id="exam_jm" data-jh-combo required></select>
+            </label>
+            <label class="jh-jalali-part">روز
+              <select id="exam_jd" data-jh-combo required></select>
+            </label>
+            <label class="jh-jalali-part">ساعت
+              <select id="exam_hour" data-jh-combo required></select>
+            </label>
+            <label class="jh-jalali-part">دقیقه
+              <select id="exam_minute" data-jh-combo required></select>
+            </label>
+          </div>
+          <p class="jh-preorder-deadline" id="jh-preorder-deadline-hint">موعد تحویل پس از انتخاب تاریخ نمایش داده می‌شود.</p>
+          <label class="jh-check">
+            <input type="checkbox" id="preorder_commitment" />
+            <span id="preorder_commitment_txt">متعهد می‌شوم جزوه را تا موعد تحویل آماده کنم؛ در غیر این صورت پیش‌سفارش‌ها عودت و اعتبارم نزد بلوک آسیب می‌بیند. *</span>
+          </label>
+        </section>
         <label class="jh-check">
           <input type="checkbox" id="rights" required />
           <span>حقوق انتشار این اثر متعلق به من است و مسئولیت کپی غیرمجاز با من است. *</span>
