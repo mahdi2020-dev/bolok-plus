@@ -48,9 +48,10 @@
         box.innerHTML = "<h1>لینک پرداخت نامعتبر است</h1><p>از اپ یا سایت دوباره پرداخت را شروع کن.</p>";
         return;
       }
+      // Merchant API StartPay host (official). payment.bolokapp.ir is personalLink only.
       var base = sandbox
         ? "https://sandbox.zarinpal.com"
-        : "https://payment.bolokapp.ir";
+        : "https://payment.zarinpal.com";
       location.replace(base + "/pg/StartPay/" + encodeURIComponent(auth));
     })();
   </script>

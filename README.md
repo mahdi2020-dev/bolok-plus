@@ -50,7 +50,7 @@ bolok_plus/
 ├── 404.html
 ├── education/                 ~۱۱۶ مقاله/هاب آموزشی
 ├── resources/                 بانک منابع کمک‌درسی (کاتالوگ ادمین)
-├── jomhehsara/                فروشگاه و انتشار جزوه
+├── jomhehsara/                فروشگاه و انتشار جزوه (+ README کامل روند/قیمت/پرداخت)
 ├── pay/                       پل شاپرک زرین‌پال (start + callback روی bolokapp.ir)
 ├── assets/                    لوگو، فونت، showcase اپ، vendor (pdf.js)
 ├── scripts/                   sync-resources-sitemap.ps1
@@ -72,7 +72,7 @@ bolok_plus/
 | **مطالب آموزشی** | `/education/` | کنکور · مشاوره · ارشد · بدون‌آزمون · مشاوره تحصیلی/روانشناسی |
 | **بانک منابع** | `/resources/` | کاتالوگ منتشرشدهٔ ادمین؛ فیلتر نوع، جزئیات، مقایسه |
 | **جزوه‌سرا** | `/jomhehsara/` | فروشگاه جزوه زیر برند بلوک پلاس؛ ثبت، خرید، مطالعه، کیف پول، داشبورد |
-| **پرداخت (پل شاپرک)** | `/pay/` | `start.html` → `payment.bolokapp.ir` · `callback.html` → verify API |
+| **پرداخت (پل شاپرک)** | `/pay/` | `start.html` → `payment.zarinpal.com` · `callback.html` → verify API |
 
 صفحات حقوقی: `about.html` · `terms.html` · `privacy.html` · `404.html`  
 جستجو: `search.html` (+ `search-index.json`)  
@@ -246,6 +246,8 @@ pwsh ./scripts/sync-resources-sitemap.ps1
 
 ## جزوه‌سرا · `jomhehsara/`
 
+> **راهنمای کامل روند / قوانین / قیمت / پکیج / پرداخت:** [`jomhehsara/README.md`](jomhehsara/README.md)
+
 بازارچهٔ انتشار و فروش جزوهٔ دانشجویی روی سایت بلوک. فرانت استاتیک است؛ منطق، پول، داوری و فایل روی **`backendpy`** (`pamphlet_marketplace_api.py` + `pamphlet_taxonomy.py` + `pamphlet_pdf_utils.py`). پنل عملیات: ادمین Flutter → صفحهٔ جزوه‌سرا.
 
 **پایلوت فعلی:** دانشکدهٔ **پیراپزشکی · دانشگاه علوم پزشکی شهید بهشتی**  
@@ -303,18 +305,19 @@ UI جدا: `jomhehsara.css` + `jomhehsara.js` (+ Lottie) روی همان Vazirma
 
 #### پکیج واحد (شارژ کیف خریدار)
 
-| SKU | واحد | قیمت | ارزش تقریبی هر واحد |
-|-----|------|------|---------------------|
-| `charge_99` | ۲ | ۹۹٬۰۰۰ | شارژ سریع |
-| `charge_199` | ۴ | ۱۹۹٬۰۰۰ | شارژ سریع |
-| `charge_399` | ۸ | ۳۹۹٬۰۰۰ | شارژ سریع |
-| `charge_699` | ۱۴ | ۶۹۹٬۰۰۰ | شارژ سریع |
-| `charge_999` | ۲۰ | ۹۹۹٬۰۰۰ | شارژ سریع |
-| `units_6` | ۶ | ۲۹۹٬۰۰۰ (لیست ۶۰۰٬۰۰۰ · ۵۰٪ · پیشنهاد بلوک) | ≈ **۴۹٬۸۳۳** |
-| `units_12` | ۱۲ | ۵۹۹٬۰۰۰ (لیست ۱٬۲۰۰٬۰۰۰ · ۵۰٪) | ≈ **۴۹٬۹۱۶** |
+| SKU | عنوان | واحد | قیمت تومان | ریال (فقط اگر لینک دستی بسازی) |
+|-----|--------|------|------------|--------------------------------|
+| `charge_99` | شارژ ۹۹٬۰۰۰ | ۲ | ۹۹٬۰۰۰ | ۹۹۰٬۰۰۰ |
+| `charge_199` | شارژ ۱۹۹٬۰۰۰ | ۴ | ۱۹۹٬۰۰۰ | ۱٬۹۹۰٬۰۰۰ |
+| `charge_399` | شارژ ۳۹۹٬۰۰۰ | ۸ | ۳۹۹٬۰۰۰ | ۳٬۹۹۰٬۰۰۰ |
+| `charge_699` | شارژ ۶۹۹٬۰۰۰ | ۱۴ | ۶۹۹٬۰۰۰ | ۶٬۹۹۰٬۰۰۰ |
+| `charge_999` | شارژ ۹۹۹٬۰۰۰ | ۲۰ | ۹۹۹٬۰۰۰ | ۹٬۹۹۰٬۰۰۰ |
+| `units_6` | پکیج ۶ واحدی (۵۰٪) | ۶ | ۲۹۹٬۰۰۰ | ۲٬۹۹۰٬۰۰۰ |
+| `units_12` | پکیج ۱۲ واحدی (۵۰٪) | ۱۲ | ۵۹۹٬۰۰۰ | ۵٬۹۹۰٬۰۰۰ |
 
-خرید پکیج: `POST /api/site/pamphlets/wallet/units/packages/{sku}/pay` → زرین‌پال → callback  
-`/api/site/pamphlets/payments/units/callback` → `wallet_units` + `wallet_units_prepaid_irt`.
+خرید پکیج داخل سایت: `POST /api/site/pamphlets/wallet/units/packages/{sku}/pay` → زرین‌پال **API** → `payment.html?kind=units` → `wallet_units` + `wallet_units_prepaid_irt`.
+
+> «لینک فروش محصول» پنل زرین‌پال جایگزین این مسیر نیست؛ چک‌اوت به `ZARINPAL_MERCHANT_ID` کامل (۳۶ کاراکتر) وابسته است. جزئیات: [`jomhehsara/README.md`](jomhehsara/README.md).
 
 #### دو مسیر خرید جزوه
 
@@ -461,15 +464,18 @@ UI آیتم: دکمهٔ زرین‌پال + در صورت موجودی کافی 
 
 | مورد | مقدار / مسیر |
 |------|----------------|
-| فعال‌سازی | `ZARINPAL_ENABLED=true` + `ZARINPAL_MERCHANT_ID` روی لیارا |
-| مرچنت لایو | `f540415c-70af-4aca-be65-b0884d4d6b09` · دامنهٔ درگاه **bolokapp.ir** |
+| فعال‌سازی | `ZARINPAL_ENABLED=true` روی لیارا |
+| مرچنت لایو (کپی کامل) | `ZARINPAL_MERCHANT_ID=f540415c-70af-4aca-be65-b0884d4d6b09` · دامنهٔ درگاه **bolokapp.ir** |
+| StartPay | `ZARINPAL_PAYMENT_PAGE_BASE=https://payment.zarinpal.com` (Merchant API؛ زیردامنه payment.bolokapp فقط برای لینک پرداخت پنل) |
 | سندباکس | خاموش (`ZARINPAL_ALLOW_SANDBOX=false`) |
-| خرید جزوه | بازگشت به `https://bolokapp.ir/jomhehsara/payment.html?kind=purchase` → `POST …/payments/purchase/confirm` |
+| خرید جزوه | `https://bolokapp.ir/jomhehsara/payment.html?kind=purchase` → `POST …/payments/purchase/confirm` |
 | پکیج واحد | `…/payment.html?kind=units` → `POST …/payments/units/confirm` |
 | خدمات آماده‌سازی | `…/payment.html?kind=service` → `POST …/payments/service/confirm` |
-| دامنهٔ کالبک | **باید `bolokapp.ir` باشد** (همان دامنهٔ ثبت‌شده در پنل زرین‌پال) |
+| دامنهٔ کالبک | **فقط `bolokapp.ir`** (ثبت‌شده در پنل زرین‌پال) |
 
-فرانت: `PAY_ENV = "live"`. اگر درگاه در پنل زرین‌پال «رد شده / غیرفعال» باشد، تا فعال‌سازی ترمینال تراکنش لایو ساخته نمی‌شود.
+فرانت: `PAY_ENV = "live"`.  
+اگر لاگ `merchant id must be at least 36 characters` دیدی، مقدار پنل لیارا ناقص است — UUID بالا را **کامل** پیست کن و `backendpy` را ری‌استارت کن. بک‌اند merchant کوتاه را با fallback جایگزین می‌کند، ولی env درست را در پنل نگه دار.  
+«لینک فروش محصول» پنل زرین‌پال برای چک‌اوت سایت استفاده **نمی‌شود**.
 
 ---
 

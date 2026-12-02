@@ -373,14 +373,29 @@
     return u;
   }
 
-  async function fetchPdfBlob(path) {
+  function mediaPathFromUrl(pathOrUrl) {
+    const absolute = mediaUrl(pathOrUrl);
+    if (!absolute) return "";
+    try {
+      const u = new URL(absolute, getApiBase());
+      return `${u.pathname}${u.search || ""}`;
+    } catch (_) {
+      return String(pathOrUrl || "").trim();
+    }
+  }
+
+  /** Authenticated private media (receipts, PDFs) — always send site session. */
+  async function fetchAuthedBlob(pathOrUrl, { accept = "*/*" } = {}) {
     await ensureReachable();
+    const path = mediaPathFromUrl(pathOrUrl);
+    if (!path) throw new Error("آدرس فایل خالی است");
     const session = getSiteSession();
+    if (!session) throw new Error("برای دیدن فیش وارد حساب شو");
     const doFetch = () =>
       fetch(`${getApiBase()}${path}`, {
         headers: {
-          Accept: "application/pdf",
-          ...(session ? { "X-Bolok-Site-Session": session } : {}),
+          Accept: accept,
+          "X-Bolok-Site-Session": session,
         },
       });
     let res;
@@ -400,6 +415,18 @@
       throw new Error(typeof msg === "string" ? msg : "خطای دریافت فایل");
     }
     const buf = await res.arrayBuffer();
+    if (!buf || buf.byteLength < 1) {
+      throw new Error("فایل خالی برگشت");
+    }
+    const type =
+      (res.headers.get("content-type") || "").split(";")[0].trim() ||
+      "application/octet-stream";
+    return new Blob([buf], { type });
+  }
+
+  async function fetchPdfBlob(path) {
+    const blob = await fetchAuthedBlob(path, { accept: "application/pdf" });
+    const buf = await blob.arrayBuffer();
     if (!buf || buf.byteLength < 8) {
       throw new Error("فایل PDF خالی برگشت");
     }
@@ -457,6 +484,7 @@
     rememberAuth,
     pdfUrl,
     mediaUrl,
+    fetchAuthedBlob,
     fetchPdfBlob,
     fetchPdfBytes,
   };

@@ -7385,19 +7385,14 @@
               .map((p) => {
                 const st = PAYOUT_STATUS_FA[p.status] || p.status;
                 const when = String(p.created_at || "").slice(0, 10);
-                let receipt = String(p.receipt_url || "").trim();
-                if (receipt.startsWith("/")) {
-                  receipt = `${S().API_BASE || ""}${receipt}`;
-                }
+                const receipt = String(p.receipt_url || p.receipt_media_id || "").trim();
                 const receiptHtml = receipt
-                  ? `<a class="jh-payout-receipt" href="${S().esc(
+                  ? `<button type="button" class="jh-payout-receipt" data-receipt="${S().esc(
                       receipt
-                    )}" target="_blank" rel="noopener noreferrer">
-                      <img src="${S().esc(
-                        receipt
-                      )}" alt="فیش واریز" loading="lazy" />
+                    )}">
+                      <span class="jh-payout-receipt-ico" aria-hidden="true">▣</span>
                       <span>مشاهده فیش واریز</span>
-                    </a>`
+                    </button>`
                   : "";
                 return `<li class="jh-wallet-payout-row">
                   <div>
@@ -7681,6 +7676,36 @@
           btn.addEventListener("click", () =>
             payUnitSku(btn.getAttribute("data-unit-sku"), btn, err)
           );
+        });
+        $$("#panel-wallet .jh-payout-receipt[data-receipt]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const raw = btn.getAttribute("data-receipt") || "";
+            btn.disabled = true;
+            try {
+              const path = raw.includes("/api/media/")
+                ? raw.slice(raw.indexOf("/api/media/"))
+                : raw.startsWith("/")
+                  ? raw
+                  : `/api/media/${raw}`;
+              const blob = await S().fetchAuthedBlob(path, {
+                accept: "image/*,application/octet-stream",
+              });
+              const url = URL.createObjectURL(blob);
+              const w = window.open(url, "_blank", "noopener,noreferrer");
+              if (!w) {
+                const a = document.createElement("a");
+                a.href = url;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.click();
+              }
+              window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+            } catch (e) {
+              msg(err, e.message || "باز کردن فیش ممکن نشد");
+            } finally {
+              btn.disabled = false;
+            }
+          });
         });
         $("#btn-copy-ref")?.addEventListener("click", async () => {
           try {

@@ -4997,30 +4997,42 @@ a.jh-dash-shop[aria-current="page"] {
   align-items: center;
   gap: 0.45rem;
   margin-top: 0.35rem;
-  padding: 0.28rem 0.45rem 0.28rem 0.28rem;
+  padding: 0.35rem 0.65rem;
   border-radius: 10px;
   border: 1px solid rgba(21, 128, 61, 0.22);
   background: rgba(21, 128, 61, 0.08);
   color: #166534;
   text-decoration: none;
+  font: inherit;
   font-size: 0.74rem;
   font-weight: 800;
   width: fit-content;
   max-width: 100%;
+  cursor: pointer;
   transition: background 0.18s var(--jh-ease), border-color 0.18s var(--jh-ease);
 }
 
-.jh-payout-receipt:hover {
+.jh-payout-receipt:hover:not(:disabled) {
   background: rgba(21, 128, 61, 0.14);
   border-color: rgba(21, 128, 61, 0.4);
 }
 
-.jh-payout-receipt img {
-  width: 2.4rem;
-  height: 2.4rem;
-  object-fit: cover;
+.jh-payout-receipt:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.jh-payout-receipt-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
   border-radius: 7px;
   background: #fff;
+  border: 1px solid rgba(22, 101, 52, 0.2);
+  font-size: 0.85rem;
+  line-height: 1;
   flex-shrink: 0;
 }
 
