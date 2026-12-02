@@ -1,0 +1,325 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="bolok-root" content="../" />
+  <title>ثبت جزوه | جزوه‌سرا</title>
+  <link rel="icon" href="../assets/bolok-logo.svg?v=59" type="image/svg+xml" />
+  <link rel="stylesheet" href="../assets/fonts/vazirmatn-fd.css?v=1" />
+  <link rel="stylesheet" href="../styles.css?v=80" />
+  <link rel="stylesheet" href="jomhehsara.css?v=147" />
+  <script src="../site-api.js?v=29" defer></script>
+  <script src="jomhehsara.js?v=147" defer></script>
+</head>
+<body class="jh-body jh-focus-body" data-jh-page="submit">
+  <header class="jh-focus-bar">
+    <a class="jh-brand" href="account.html?tab=mine">
+      <img src="../assets/bolok-logo.svg?v=59" alt="بلوک" />
+      <span>جزوه‌سرا<em>بلوک پلاس</em></span>
+    </a>
+    <a class="jh-btn secondary" href="account.html?tab=mine">بازگشت به مدیریت ارسالی‌ها</a>
+  </header>
+  <main class="jh-wrap jh-wrap--focus">
+    <section class="jh-hero jh-hero--compact">
+      <h1 id="jh-submit-title">ثبت جزوه</h1>
+      <div class="jh-kicker" id="jh-submit-kicker">پایلوت دانشگاه علوم پزشکی شهید بهشتی</div>
+      <p class="jh-note" id="jh-submit-update-hint" hidden>
+        بعد از ارسال، جزوه برای بررسی مجدد به ادمین می‌رود و تا تأیید دوباره در فروشگاه دیده نمی‌شود.
+      </p>
+    </section>
+
+    <div class="jh-rules-banner">
+      <p>
+        <strong>قوانین رو درست و کامل بخون.</strong>
+        با انتشار، تمام قوانین پذیرفته شده‌اند.
+      </p>
+      <a class="jh-btn secondary" href="learn.html?hub=rules#revenue">شرایط و مقررات</a>
+    </div>
+
+    <div id="jh-case-bar" class="jh-status-bar" hidden></div>
+
+    <ol class="jh-stepper" id="jh-stepper" aria-label="مراحل ثبت">
+      <li class="jh-step on" data-step-idx="1">
+        <span class="jh-step-mark" aria-hidden="true">۱</span>
+        <span class="jh-step-label">اطلاعات</span>
+      </li>
+      <li class="jh-step" data-step-idx="2">
+        <span class="jh-step-mark" aria-hidden="true">۲</span>
+        <span class="jh-step-label">فایل‌ها</span>
+      </li>
+      <li class="jh-step" data-step-idx="3">
+        <span class="jh-step-mark" aria-hidden="true">۳</span>
+        <span class="jh-step-label">ارسال نهایی</span>
+      </li>
+    </ol>
+
+    <div id="jh-err" class="jh-msg" hidden></div>
+
+    <div class="jh-panel on" data-step="1">
+      <div class="jh-form jh-form--wide">
+        <div class="jh-form-grid">
+          <label>دانشگاه *
+            <input id="university" value="دانشگاه علوم پزشکی شهید بهشتی" readonly required />
+          </label>
+          <label>دانشکده *
+            <input id="faculty" value="پیراپزشکی" readonly required />
+          </label>
+          <label>رشته *
+            <select id="major" data-jh-combo required></select>
+          </label>
+          <label>درس *
+            <select id="course_name" data-jh-combo data-jh-combo-search required></select>
+          </label>
+          <label class="jh-span-2">توضیح کوتاه محتویات فایل *
+            <textarea id="outline_text" rows="5" maxlength="800" required
+              placeholder="مثلاً: خلاصهٔ فصل‌های ۲ تا ۵ بیوشیمی برای میان‌ترم — مسیرهای مهم، جدول‌ها و نکات پرتکرار."></textarea>
+          </label>
+          <label>نوع جزوه *
+            <select id="content_kind" data-jh-combo required>
+              <option value="typed">تایپی</option>
+              <option value="handwritten">دست‌نویس / اسکن</option>
+            </select>
+          </label>
+          <label>پوشش درس *
+            <select id="coverage" data-jh-combo required>
+              <option value="">انتخاب کن…</option>
+              <option value="short">بخش کوتاه</option>
+              <option value="midterm">میان‌ترم</option>
+              <option value="final">پایان‌ترم</option>
+            </select>
+          </label>
+          <label>سطح سختی جزوه برای خوندن *
+            <select id="difficulty" data-jh-combo required>
+              <option value="">انتخاب کن…</option>
+              <option value="easy">ساده</option>
+              <option value="medium">متوسط</option>
+              <option value="hard">سخت</option>
+            </select>
+          </label>
+          <label>مقطع *
+            <input id="degree_level" placeholder="کارشناسی" required />
+          </label>
+          <div class="jh-span-2 jh-term-year">
+            <span class="jh-term-year-title">ترم و سال *</span>
+            <div class="jh-term-year-row">
+              <label>سال *
+                <select id="academic_year" data-jh-combo required>
+                  <option value="">انتخاب سال</option>
+                </select>
+              </label>
+              <label>ترم *
+                <select id="academic_term" data-jh-combo required>
+                  <option value="">انتخاب ترم</option>
+                </select>
+              </label>
+            </div>
+            <input type="hidden" id="term_year" value="" />
+          </div>
+          <label>نام استاد / اساتید *
+            <input id="professor_name" placeholder="مثلاً دکتر …" required />
+          </label>
+          <label>نویسنده / نویسندگان جزوه (فرد اصلی در ابتدا نوشته شود) *
+            <input id="authors_text" placeholder="نام نویسندهٔ اصلی، سپس بقیه" required />
+          </label>
+          <div class="jh-opt-cards jh-span-2">
+            <label class="jh-anon-card" id="jh-anon-card">
+              <input type="checkbox" id="is_anonymous" />
+              <span class="jh-anon-card-face">
+                <span class="jh-anon-card-kicker">حریم نمایش</span>
+                <strong>انتشار به‌عنوان ناشناس</strong>
+                <em>در فروشگاه و صفحهٔ جزوه برای خریدار فقط «ناشناس» دیده می‌شود. نام واقعی‌ات برای داوری و ادمین می‌ماند و فیلد نویسنده همچنان اجباری است.</em>
+                <span class="jh-anon-card-switch" aria-hidden="true"><i></i></span>
+              </span>
+            </label>
+            <label class="jh-anon-card jh-preorder-card" id="jh-preorder-card">
+              <input type="checkbox" id="is_preorder" />
+              <span class="jh-anon-card-face">
+                <span class="jh-anon-card-kicker">قبل از آزمون</span>
+                <strong>پیش‌سفارش جزوه</strong>
+                <em>بدون آپلود ZIP الان لیست می‌شوی؛ خریداران پیش‌پرداخت می‌کنند و تا تحویل فایل نزد بلوک می‌ماند. موعد تحویل = ۱۰ روز قبل از آزمون.</em>
+                <span class="jh-anon-card-switch" aria-hidden="true"><i></i></span>
+              </span>
+            </label>
+          </div>
+
+          <section class="jh-price-block is-free jh-span-2" id="jh-price-block">
+            <div class="jh-price-head">
+              <div>
+                <strong>واحد و قیمت *</strong>
+                <p class="jh-price-sub">جزوه برای درس چند واحدی هستش؟ قیمت از روی واحد انتخابی خودکار می‌آید.</p>
+              </div>
+              <label class="jh-toggle">
+                <input type="checkbox" id="price_free" checked />
+                <span>رایگان پیشنهاد شود</span>
+              </label>
+            </div>
+            <div class="jh-unit-picker" id="jh-unit-picker" hidden>
+              <p class="jh-unit-picker-label">جزوه برای درس چند واحدی هستش؟ (۱ تا ۴)</p>
+              <div class="jh-unit-chips" role="radiogroup" aria-label="تعداد واحد جزوه">
+                <label class="jh-unit-chip"><input type="radio" name="unit_count" value="1" /><span>۱ واحدی</span><em data-tier="1">۹۹٬۰۰۰</em></label>
+                <label class="jh-unit-chip"><input type="radio" name="unit_count" value="2" checked /><span>۲ واحدی</span><em data-tier="2">۱۹۹٬۰۰۰</em></label>
+                <label class="jh-unit-chip"><input type="radio" name="unit_count" value="3" /><span>۳ واحدی</span><em data-tier="3">۲۹۹٬۰۰۰</em></label>
+                <label class="jh-unit-chip"><input type="radio" name="unit_count" value="4" /><span>۴ واحدی</span><em data-tier="4">۳۹۹٬۰۰۰</em></label>
+              </div>
+            </div>
+            <label class="jh-price-field" id="jh-price-wrap">
+              <span class="jh-price-field-label">قیمت خودکار بر اساس واحد</span>
+              <div class="jh-price-field-row">
+                <input id="price_irt_display" type="text" inputmode="numeric" dir="ltr" disabled placeholder="رایگان" autocomplete="off" />
+                <span class="jh-price-suffix">تومان</span>
+              </div>
+              <input type="hidden" id="price_irt" value="0" />
+              <input type="hidden" id="unit_count" value="2" />
+            </label>
+            <p class="jh-price-perpage" id="jh-price-perpage" hidden></p>
+            <p class="jh-price-note" id="jh-price-note">هر پله واحد قیمت ثابت سایت دارد (۹۹ / ۱۹۹ / ۲۹۹ / ۳۹۹ هزار). تیم داوری واحد نهایی را قفل می‌کند.</p>
+          </section>
+        </div>
+        <button class="jh-btn" type="button" id="btn-next-1">ذخیره و ادامه</button>
+      </div>
+    </div>
+
+    <div class="jh-panel" data-step="2">
+      <div class="jh-form jh-form--wide">
+        <div id="jh-preorder-skip-note" class="jh-preorder-banner" hidden>
+          <strong>حالت پیش‌سفارش</strong>
+          <p>آپلود ZIP و جلد بعد از تبدیل در «جزوه‌های من» انجام می‌شود. اینجا فقط عنوان و توضیحات را کامل کن.</p>
+        </div>
+        <label>عنوان *
+          <input id="title" required placeholder="یکی از عنوان‌های پیشنهادی را انتخاب یا ویرایش کن" />
+        </label>
+        <div>
+          <p class="jh-auth-step">عنوان‌های پیشنهادی</p>
+          <div id="jh-suggest" class="jh-suggest"></div>
+        </div>
+        <label>توضیح کامل جزوه *
+          <textarea id="summary" required placeholder="محدوده جزوه، مخاطب و نکته‌های مهم برای خریدار را بنویس…"></textarea>
+          <span class="jh-char-count" id="summary-count">۰ / ۷۰</span>
+        </label>
+        <label>خارج از پوشش *
+          <textarea id="out_of_scope_text" required placeholder="آنچه در این جزوه نیست…"></textarea>
+        </label>
+        <label>رفرنس‌ها *
+          <textarea id="sources_text" rows="5" required placeholder="هر منبعی که در نوشتن این جزوه از آن استفاده کرده‌ای را شفاف بنویس. اگر از ویس یا تدریس استادی کمک گرفته‌ای، نام استاد را بیاور. رفرنس مشخص (مثل فرهنگ معین) را دقیق ذکر کن. استفاده از جزوهٔ شخص دیگر حتماً باید گفته شود. مقاله، کتاب یا سایت علمی معتبر را هم کامل بنویس: عنوان، نویسنده و در صورت امکان سال یا نشانی."></textarea>
+        </label>
+
+        <div id="jh-upload-block">
+        <p class="jh-note jh-raster-note">
+          فقط <strong>یک فایل ZIP</strong> آپلود کن. داخل ZIP باید PDF <strong>عکس‌محور</strong> باشد (متن قابل کپی نباشد). تأیید استاد، پاسخنامه و پیوست‌ها را هم داخل همان ZIP بگذار.
+          آموزش گام‌به‌گام:
+          <a href="learn.html?hub=teach#raster-pdf">PDF24 و ساخت بسته ZIP</a>
+        </p>
+        <div class="jh-upload-slots">
+          <div class="jh-upload-slot" id="slot-cover">
+            <input id="file_cover" class="jh-file-input" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+            <button type="button" class="jh-drop-idle" data-pick="file_cover">
+              <span class="jh-drop-badge jh-drop-badge--cover">جلد</span>
+              <strong>عکس روی جلد <span class="jh-req">*</span></strong>
+              <span>JPG/PNG/WebP · حداکثر ۸ مگابایت · جدا از ZIP</span>
+            </button>
+            <div class="jh-drop-card" id="cover-card" hidden>
+              <div class="jh-drop-head">
+                <div class="jh-page-preview" id="cover-preview" hidden>
+                  <img id="cover-thumb" alt="پیش‌نمایش جلد" />
+                </div>
+                <div class="jh-drop-copy">
+                  <strong id="cover-name"></strong>
+                  <span class="jh-meta" id="cover-meta">انتخاب نشده</span>
+                </div>
+              </div>
+              <div class="jh-upload-progress" id="cover-progress" hidden>
+                <div class="jh-upload-bar"><i id="cover-bar"></i></div>
+                <span id="cover-pct">۰٪</span>
+              </div>
+              <p class="jh-drop-state" id="cover-state"></p>
+              <div class="jh-drop-actions">
+                <button type="button" class="jh-drop-change" data-pick="file_cover">تغییر فایل</button>
+                <button type="button" class="jh-drop-abort" data-jh-abort-upload>توقف بارگذاری</button>
+              </div>
+            </div>
+            <div id="cover-status" class="jh-upload-status" hidden></div>
+          </div>
+          <div class="jh-upload-slot" id="slot-zip">
+            <input id="file_zip" class="jh-file-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" />
+            <button type="button" class="jh-drop-idle" data-pick="file_zip">
+              <span class="jh-drop-badge jh-drop-badge--pdf">ZIP</span>
+              <strong>بسته ZIP جزوه <span class="jh-req">*</span></strong>
+              <span>PDF عکس‌محور + تأیید استاد/پیوست‌ها داخل ZIP · حداکثر ۱۰۰ مگابایت</span>
+            </button>
+            <div class="jh-drop-card" id="zip-card" hidden>
+              <div class="jh-drop-head">
+                <div class="jh-page-preview jh-page-preview--doc" aria-hidden="true"><span>Z</span></div>
+                <div class="jh-drop-copy">
+                  <strong id="zip-name"></strong>
+                  <span class="jh-meta" id="zip-meta">انتخاب نشده</span>
+                </div>
+              </div>
+              <div class="jh-upload-progress" id="zip-progress" hidden>
+                <div class="jh-upload-bar"><i id="zip-bar"></i></div>
+                <span id="zip-pct">۰٪</span>
+              </div>
+              <p class="jh-drop-state" id="zip-state"></p>
+              <div class="jh-drop-actions">
+                <button type="button" class="jh-drop-change" data-pick="file_zip">تغییر فایل</button>
+                <button type="button" class="jh-drop-abort" data-jh-abort-upload>توقف بارگذاری</button>
+              </div>
+            </div>
+            <div id="zip-status" class="jh-upload-status" hidden></div>
+          </div>
+        </div>
+        </div>
+
+        <div class="jh-actions">
+          <button class="jh-btn secondary" type="button" id="btn-back-2">قبلی</button>
+          <button class="jh-btn" type="button" id="btn-next-2">ادامه</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="jh-panel" data-step="3">
+      <div class="jh-form jh-form--wide">
+        <div id="jh-upload-summary" class="jh-upload-status is-ok" hidden></div>
+        <section id="jh-preorder-exam" class="jh-preorder-exam" hidden>
+          <strong>تاریخ و ساعت دقیق آزمون *</strong>
+          <p class="jh-price-sub">موعد تحویل سالم = ۱۰ روز قبل از این زمان. دیرکرد تا ۵ روز قبل با جریمهٔ ۲۰٪ سهم درآمد؛ بعد از آن عودت کامل.</p>
+          <div class="jh-jalali-row jh-preorder-exam-row">
+            <label class="jh-jalali-part">سال
+              <select id="exam_jy" data-jh-combo required></select>
+            </label>
+            <label class="jh-jalali-part">ماه
+              <select id="exam_jm" data-jh-combo required></select>
+            </label>
+            <label class="jh-jalali-part">روز
+              <select id="exam_jd" data-jh-combo required></select>
+            </label>
+            <label class="jh-jalali-part">ساعت
+              <select id="exam_hour" data-jh-combo required></select>
+            </label>
+            <label class="jh-jalali-part">دقیقه
+              <select id="exam_minute" data-jh-combo required></select>
+            </label>
+          </div>
+          <p class="jh-preorder-deadline" id="jh-preorder-deadline-hint">موعد تحویل پس از انتخاب تاریخ نمایش داده می‌شود.</p>
+          <label class="jh-check">
+            <input type="checkbox" id="preorder_commitment" />
+            <span id="preorder_commitment_txt">متعهد می‌شوم جزوه را تا موعد تحویل آماده کنم؛ در غیر این صورت پیش‌سفارش‌ها عودت و اعتبارم نزد بلوک آسیب می‌بیند. *</span>
+          </label>
+        </section>
+        <label class="jh-check">
+          <input type="checkbox" id="rights" required />
+          <span>حقوق انتشار این اثر متعلق به من است و مسئولیت کپی غیرمجاز با من است. *</span>
+        </label>
+        <label class="jh-check">
+          <input type="checkbox" id="health" required />
+          <span id="health_txt">نکات حوزه سلامت را می‌پذیرم. *</span>
+        </label>
+        <div class="jh-actions">
+          <button class="jh-btn secondary" type="button" id="btn-back-3">قبلی</button>
+          <button class="jh-btn warm" type="button" id="btn-submit" disabled>ارسال برای بررسی</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
